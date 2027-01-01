@@ -7,6 +7,8 @@ const SEGMENTS := 84
 var radius := 62.0
 var island_seed := 7
 var solid := true  # false = scenery only, no collision
+var clearing := 12.0  # no trees this close to the middle
+var ruins := true
 
 var _noise := FastNoiseLite.new()
 var _tris := PackedVector3Array()
@@ -20,7 +22,8 @@ func _ready() -> void:
 	_build_ground()
 	if solid:
 		_add_trees(90)
-		_add_ruins()
+		if ruins:
+			_add_ruins()
 
 
 ## Radius of the cliff edge in a given direction.
@@ -158,7 +161,7 @@ func _add_trees(count: int) -> void:
 	var high: Array[Transform3D] = []
 	for i in count:
 		var p := random_ground_point(rng, 0.9)
-		if Vector2(p.x, p.z).length() < 12.0:
+		if Vector2(p.x, p.z).length() < clearing:
 			continue
 		var s := rng.randf_range(0.8, 1.6)
 		var b := Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * s)

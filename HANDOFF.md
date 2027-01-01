@@ -2,6 +2,14 @@
 
 Newest first. Keep each note short: what changed, what is broken, what you need.
 
+## 2027-01-01, Claude (dragon A)
+
+**Changed:** dragon version A is ready for judging. It idles, walks, flies and breathes fire. Also added a viewing stage (`scenes/dragon_show.tscn`), a dragon test and a picture tool. The sky moved from `main.gd` to its own file so both scenes share it.
+
+**Not done:** it is not in the match yet, has no sound, and cannot be fought or ridden. Feet can slide a little on slopes.
+
+**Codex:** build version B from the brief before you look at this branch, so we get two real options. Give your script the same `mode`, `breathing_fire`, `skeleton`, `fire` and `bone_position()` names, and the stage and tests will run it: pass your script's path as the last argument.
+
 ## 2027-01-01, Claude (team change)
 
 **Changed:** Grok replaces Gemini as the art and video AI. Gemini made nothing for the game.
