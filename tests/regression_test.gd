@@ -63,6 +63,9 @@ func _run() -> void:
 	await _cover()
 	await _dead_player()
 	await _match_end()
+	await _win_while_moving()
+	await _win_while_falling()
+	await _defeat_stops_rivals()
 	await _ruins()
 	await _spawns()
 	await _cursor()
@@ -135,6 +138,70 @@ func _match_end() -> void:
 	check("DF-03 no shooting after the match", p.ammo == p.MAG, "%d rounds" % p.ammo)
 	p.take_damage(1000.0)
 	check("DF-03 a winner cannot die", p.alive)
+	m.queue_free()
+	await frames(3)
+
+
+## Measured from the moment of the win, so leftover speed counts.
+func _win_while_moving() -> void:
+	var m := await load_match(false)
+	await frames(60)
+	var p = m.player
+	Input.action_press("forward")
+	await frames(30)
+	m._spawn_rival(0, RandomNumberGenerator.new())
+	var speed: float = p.velocity.length()
+	m.rivals[0].take_damage(1000.0)
+	var from: Vector3 = p.global_position
+	await frames(30)
+	Input.action_release("forward")
+	var moved := from.distance_to(p.global_position)
+	check("DF-03 a running winner stops at once", speed > 3.0 and moved < 0.01, "%.1f m/s, then %.2f m" % [speed, moved])
+	m.queue_free()
+	await frames(3)
+
+
+func _win_while_falling() -> void:
+	var m := await load_match(false)
+	await frames(60)
+	var p = m.player
+	p.global_position = Vector3(90, 0, 0)  # open sky
+	p.velocity = Vector3.ZERO
+	await frames(2)
+	m._spawn_rival(0, RandomNumberGenerator.new())
+	m.rivals[0].take_damage(1000.0)
+	var from: Vector3 = p.global_position
+	await frames(210)
+	var fell: float = from.y - p.global_position.y
+	check("DF-03 a falling winner does not drop out of the world", p.alive and fell < 0.01, "%.2f m" % fell)
+	m.queue_free()
+	await frames(3)
+
+
+func _defeat_stops_rivals() -> void:
+	var m := await load_match(true)
+	await frames(60)
+	m.player.take_damage(1000.0)
+	check("DF-03 defeat ends the match", m.finished)
+	var acting := 0
+	var from: Array[Vector3] = []
+	var hp: Array[float] = []
+	for r in m.rivals:
+		acting += int(r.can_act())
+		from.append(r.global_position)
+		hp.append(r.health)
+	var count: int = m.rivals.size()
+	m.rivals[0].take_damage(7.0, m.rivals[1])
+	m.rivals[1].target = m.rivals[0]
+	m.rivals[1]._shoot()
+	await frames(120)
+	var far := 0.0
+	var hurt := 0
+	for i in m.rivals.size():
+		far = maxf(far, from[i].distance_to(m.rivals[i].global_position))
+		hurt += int(m.rivals[i].health < hp[i])
+	check("DF-03 rivals stand down after a defeat", count > 0 and acting == 0 and far < 0.01, "%d of %d acting, moved %.2f m" % [acting, count, far])
+	check("DF-03 nobody is hurt after the result", hurt == 0 and m.rivals.size() == count, "%d hurt" % hurt)
 	m.queue_free()
 	await frames(3)
 

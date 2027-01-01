@@ -33,9 +33,11 @@ func take_damage(amount: float, attacker: Node = null) -> void:
 		died.emit(attacker)
 
 
-## The match is over for this fighter. Alive or dead, it stops taking part.
+## The match is over for this fighter. Alive or dead, it freezes where it is, even in the air.
 func stand_down() -> void:
 	in_match = false
+	velocity = Vector3.ZERO
+	set_physics_process(false)
 
 
 func can_act() -> bool:
@@ -51,6 +53,8 @@ func _ray(from: Vector3, to: Vector3) -> Dictionary:
 ## Aims from the eye but fires from the barrel, so cover in front of the gun counts.
 ## Returns the one true impact (empty if nothing was hit) and deals damage there.
 func fire_gun(eye: Vector3, dir: Vector3, barrel: Vector3, damage: float, reach := 250.0) -> Dictionary:
+	if not can_act():
+		return {}
 	# First: is the barrel itself poking through something?
 	var hit := _ray(eye, barrel)
 	if not hit:
@@ -68,6 +72,8 @@ func fire_gun(eye: Vector3, dir: Vector3, barrel: Vector3, damage: float, reach 
 
 ## Casts a bullet. Returns the physics hit (empty if it hit nothing) and deals damage.
 func fire_ray(from: Vector3, dir: Vector3, damage: float, reach := 250.0) -> Dictionary:
+	if not can_act():
+		return {}
 	var hit := _ray(from, from + dir * reach)
 	if hit and hit.collider.has_method("take_damage"):
 		hit.collider.take_damage(damage, self)
@@ -77,8 +83,6 @@ func fire_ray(from: Vector3, dir: Vector3, damage: float, reach := 250.0) -> Dic
 func check_fall() -> void:
 	if global_position.y < KILL_PLANE:
 		take_damage(MAX_HEALTH * 10.0)
-		if not can_act():
-			set_physics_process(false)  # nothing left to fall towards
 
 
 ## Draws a short-lived glowing line for a shot.

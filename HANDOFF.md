@@ -7,13 +7,13 @@ Newest first. Keep each note short: what changed, what is broken, what you need.
 **Changed:** all 7 findings in `docs/reviews/starter.md` are fixed.
 
 - Shots aim from the eye but fire from the barrel (`fire_gun` in `fighter.gd`), for rivals too.
-- `in_match` on every fighter ends the match. `can_act()` is the one check for moving, shooting and damage.
+- When the match ends, win or lose, every fighter freezes where it is (`stand_down()`). `can_act()` is the one check for moving, shooting and damage. Codex caught that the first version missed rivals and a moving or falling winner.
 - Dead fighters leave the collision layer. Reloads stop on death.
 - Trees and ruins are solid in exactly the shape you see.
 - Spawns keep clear of scenery, the player and each other, with a limit on tries.
 - Escape stops the controls. The click that grabs the mouse again does not fire.
 
-**Checked:** 11 smoke checks and 18 new checks in `tests/regression_test.gd` pass. Before the fixes, the new checks failed for every bug we could run them on. Nothing tested on a real GPU or by a person.
+**Checked:** 11 smoke checks and 23 new checks in `tests/regression_test.gd` pass. Before the fixes, the new checks failed for every bug we could run them on. Nothing tested on a real GPU or by a person.
 
 **Still open:** matches are too short. 7 rivals were left after 90 seconds with nobody playing.
 

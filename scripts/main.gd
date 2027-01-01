@@ -98,6 +98,8 @@ func _finish(won: bool) -> void:
 		return
 	finished = true
 	player.stand_down()
+	for r in rivals:
+		r.stand_down()
 	hud.message.text = ("Last one standing" if won else "You died") + "\nPress Enter to play again"
 
 

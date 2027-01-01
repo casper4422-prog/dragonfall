@@ -147,6 +147,8 @@ func can_see(f: Node3D) -> bool:
 
 
 func _shoot() -> void:
+	if not can_act():
+		return
 	var from := eye_position() - Vector3.UP * 0.3
 	var aim: Vector3 = (target.eye_position() - Vector3.UP * 0.5 - from).normalized()
 	var miss := 0.045
