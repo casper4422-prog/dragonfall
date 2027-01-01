@@ -9,6 +9,10 @@ const Hud := preload("res://scripts/hud.gd")
 const NAMES := ["Ash", "Bram", "Cinder", "Dagna", "Edrik", "Fenn", "Greta", "Hale",
 	"Isolde", "Joss", "Kestrel", "Lorn", "Mira", "Nox", "Orla"]
 
+const PLAYER_GAP := 24.0  # no rival starts closer to the player than this
+const RIVAL_GAP := 5.0    # or closer to another rival
+const BODY_ROOM := 0.8    # clear space around a spawn, from its center
+
 @export var rivals_enabled := true
 @export var rival_count := 15
 @export var match_seed := 7
@@ -51,13 +55,32 @@ func _spawn_rival(i: int, rng: RandomNumberGenerator) -> void:
 	r.rng.seed = match_seed * 100 + i
 	r.display_name = NAMES[i % NAMES.size()]
 	r.island = island
-	var p := Vector3.ZERO
-	while Vector2(p.x, p.z).length() < 24.0:
-		p = island.random_ground_point(rng)
-	r.position = p + Vector3.UP
+	r.position = _spawn_point(rng) + Vector3.UP
 	r.died.connect(_on_rival_died.bind(r))
 	rivals.append(r)
 	add_child(r)
+
+
+## Picks open ground away from scenery and other fighters. On an island with no perfect
+## spot it takes the best it saw, so a shrinking island can never freeze the game.
+func _spawn_point(rng: RandomNumberGenerator) -> Vector3:
+	var best := Vector3.ZERO
+	var best_score := -INF
+	for attempt in 60:
+		var p: Vector3 = island.random_ground_point(rng)
+		var room: float = island.room_at(p) - BODY_ROOM
+		var from_player := Vector2(p.x - player.position.x, p.z - player.position.z).length() - PLAYER_GAP
+		var from_rival := INF
+		for other in rivals:
+			from_rival = minf(from_rival, Vector2(p.x - other.position.x, p.z - other.position.z).length() - RIVAL_GAP)
+		if room >= 0.0 and from_player >= 0.0 and from_rival >= 0.0:
+			return p
+		# Being stuck in a tree is worse than being close to someone.
+		var score := minf(room, 0.0) * 100.0 + minf(from_player, 0.0) + minf(from_rival, 0.0)
+		if score > best_score:
+			best_score = score
+			best = p
+	return best
 
 
 func rivals_left() -> int:
@@ -74,6 +97,7 @@ func _finish(won: bool) -> void:
 	if finished:
 		return
 	finished = true
+	player.stand_down()
 	hud.message.text = ("Last one standing" if won else "You died") + "\nPress Enter to play again"
 
 
@@ -85,11 +109,21 @@ func _process(_delta: float) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
-		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	elif event is InputEventMouseButton and event.pressed:
-		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+		release_cursor()
+	elif event is InputEventMouseButton and event.pressed and player.cursor_free:
+		grab_cursor()
 	elif finished and event.is_action_pressed("ui_accept"):
 		get_tree().reload_current_scene()
+
+
+func release_cursor() -> void:
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	player.set_cursor_free(true)
+
+
+func grab_cursor() -> void:
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	player.set_cursor_free(false)
 
 
 func _setup_input() -> void:

@@ -4,6 +4,7 @@ extends "res://scripts/fighter.gd"
 const SPEED := 5.5
 const SIGHT := 48.0
 const DAMAGE := 7.0
+const BARREL := Vector3(0.3, 1.15, -0.85)  # end of the gun, from the feet
 const PICK_FIGHT := 0.012  # chance per look to start on another rival, so matches last
 
 const Rival := preload("res://scripts/rival.gd")
@@ -66,7 +67,7 @@ func _build_body() -> void:
 
 
 func _physics_process(delta: float) -> void:
-	if not alive:
+	if not can_act():
 		return
 	if not is_on_floor():
 		velocity.y -= get_gravity().length() * delta
@@ -135,14 +136,13 @@ func _decide() -> void:
 			target = f
 	if rng.randf() < 0.25:
 		_strafe *= -1.0
-	if not target and island and global_position.distance_to(_goal) < 3.0 or rng.randf() < 0.04:
+	var arrived := not target and global_position.distance_to(_goal) < 3.0
+	if island and (arrived or rng.randf() < 0.04):
 		_goal = island.to_global(island.random_ground_point(rng))
 
 
 func can_see(f: Node3D) -> bool:
-	var q := PhysicsRayQueryParameters3D.create(eye_position(), f.eye_position() - Vector3.UP * 0.4)
-	q.exclude = [get_rid()]
-	var hit := get_world_3d().direct_space_state.intersect_ray(q)
+	var hit := _ray(eye_position(), f.eye_position() - Vector3.UP * 0.4)
 	return hit and hit.collider == f
 
 
@@ -151,9 +151,9 @@ func _shoot() -> void:
 	var aim: Vector3 = (target.eye_position() - Vector3.UP * 0.5 - from).normalized()
 	var miss := 0.045
 	aim = (aim + Vector3(rng.randfn(0, miss), rng.randfn(0, miss * 0.6), rng.randfn(0, miss))).normalized()
-	var hit := fire_ray(from, aim, DAMAGE)
+	var hit := fire_gun(from, aim, to_global(BARREL), DAMAGE)
 	var end: Vector3 = hit.position if hit else from + aim * 80.0
-	spawn_tracer(from + aim * 0.9, end, Color("ff8a5c"))
+	spawn_tracer(to_global(BARREL), end, Color("ff8a5c"))
 
 
 func take_damage(amount: float, attacker: Node = null) -> void:
@@ -162,7 +162,6 @@ func take_damage(amount: float, attacker: Node = null) -> void:
 		target = attacker
 		_think = 0.8
 	elif not alive:
-		collision_layer = 0
 		collision_mask = 0
 		var tw := create_tween()
 		tw.tween_property(_body, "rotation:x", PI * 0.5, 0.35)
