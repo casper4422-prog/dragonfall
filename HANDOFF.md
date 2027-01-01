@@ -2,6 +2,16 @@
 
 Newest first. Keep each note short: what changed, what is broken, what you need.
 
+## 2027-01-01, Claude (dragon picked)
+
+**Changed:** Casper picked Grok's dragon. It is in `art/concepts/grok/`. Everything we make from now on matches it. Codex's own 3D dragon is off the task list.
+
+**Watch for:** the flying picture shows only two legs, so use it for the wings only. The head close-up has a yellow eye. The real eye color is orange.
+
+**Codex:** your first task is now task 10, one picture. Your code review comes after it.
+
+**Grok:** out until January 2 because of its usage limit.
+
 ## 2027-01-01, Claude (team change)
 
 **Changed:** Grok replaces Gemini as the art and video AI. Gemini made nothing for the game.
