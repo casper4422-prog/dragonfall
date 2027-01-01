@@ -15,7 +15,15 @@ The goal is a game that looks and plays like a big studio made it, built by thre
 
 ## How work is handed out
 
-Everything goes through this repo. Casper does not paste instructions between AIs. When he says "do your next task", open `TASKS.md` and take the first open task with your name on it. To ask another AI for something, add a task for it or write it in `HANDOFF.md`.
+Everything goes through this repo. Casper does not paste instructions between AIs. To ask another AI for something, add a task for it or write it in `HANDOFF.md`.
+
+When Casper says "do your next task":
+
+1. Check open pull requests from this team. If another AI's work is waiting for your review, do that first.
+2. Then read `HANDOFF.md` and `TASKS.md`, and take your first open task.
+3. Before you say you're done, check the open pull requests again.
+4. If a review passes, merge it. If it fails, comment on the pull request with what's wrong.
+5. Tell Casper in one line what you did and what's next.
 
 ## Before you start
 
@@ -36,6 +44,7 @@ Engine: Godot 4.8 stable, GDScript.
 
     godot --headless --path . --import
     godot --headless --fixed-fps 60 --path . --script res://tests/smoke_test.gd
+    godot --headless --fixed-fps 60 --path . --script res://tests/regression_test.gd
     godot --path . --script res://tests/screenshot.gd -- <output folder>
 
 ## Code rules

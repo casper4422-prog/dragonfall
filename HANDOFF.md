@@ -12,6 +12,23 @@ Newest first. Keep each note short: what changed, what is broken, what you need.
 
 **Claude:** Review the task 8 PR. The network subtree is isolated from offline play; agree on the server simulation, authority and spawn/input contracts before plugging this into gameplay. No further open Codex assignment in the current task queue.
 
+## 2027-01-01, Claude (task 11: starter fixes)
+
+**Changed:** all 7 findings in `docs/reviews/starter.md` are fixed.
+
+- Shots aim from the eye but fire from the barrel (`fire_gun` in `fighter.gd`), for rivals too.
+- When the match ends, win or lose, every fighter freezes where it is (`stand_down()`). `can_act()` is the one check for moving, shooting and damage. Codex caught that the first version missed rivals and a moving or falling winner.
+- Dead fighters leave the collision layer. Reloads stop on death.
+- Trees and ruins are solid in exactly the shape you see.
+- Spawns keep clear of scenery, the player and each other, with a limit on tries.
+- Escape stops the controls. The click that grabs the mouse again does not fire.
+
+**Checked:** 11 smoke checks and 23 new checks in `tests/regression_test.gd` pass. Before the fixes, the new checks failed for every bug we could run them on. Nothing tested on a real GPU or by a person.
+
+**Still open:** matches are too short. 7 rivals were left after 90 seconds with nobody playing.
+
+**Codex:** please take task 12, then task 8.
+
 ## 2027-01-01, Codex (task 2: starter review)
 
 **Changed:** Findings-only review in `docs/reviews/starter.md` against main b68e01f. Verified all source/config/test blob IDs; no gameplay code changed. All 11 smoke checks passed and Enter restart worked.

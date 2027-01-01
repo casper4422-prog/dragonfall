@@ -23,6 +23,7 @@ var ammo := MAG
 var reloading := false
 var aiming := false
 var controls_enabled := true
+var cursor_free := false  # mouse released with Escape: the game ignores the controls
 
 var camera := Camera3D.new()
 var gun := Node3D.new()
@@ -35,6 +36,8 @@ var _sway := Vector2.ZERO
 var _bob := 0.0
 var _air_time := 0.0
 var _cooldown := 0.0
+var _reload_left := 0.0
+var _wait_for_release := false  # the click that grabs the mouse must not fire
 var _rng := RandomNumberGenerator.new()
 
 
@@ -94,11 +97,40 @@ func _build_gun() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and controls_enabled:
+	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and can_control():
 		var k := MOUSE_SENS * (camera.fov / FOV_HIP)
 		rotate_y(-event.relative.x * k)
 		_pitch = clampf(_pitch - event.relative.y * k, -1.5, 1.5)
 		_sway += event.relative * 0.00012
+
+
+func can_control() -> bool:
+	return can_act() and controls_enabled and not cursor_free
+
+
+func set_cursor_free(free: bool) -> void:
+	cursor_free = free
+	if free:
+		aiming = false
+	else:
+		_wait_for_release = true
+
+
+func stand_down() -> void:
+	super()
+	_drop_weapon_state()
+
+
+func take_damage(amount: float, attacker: Node = null) -> void:
+	super(amount, attacker)
+	if not alive:
+		_drop_weapon_state()
+
+
+func _drop_weapon_state() -> void:
+	aiming = false
+	reloading = false
+	_reload_left = 0.0
 
 
 func _physics_process(delta: float) -> void:
@@ -106,7 +138,7 @@ func _physics_process(delta: float) -> void:
 	if not is_on_floor():
 		velocity.y -= get_gravity().length() * delta
 	var wish := Vector3.ZERO
-	if alive and controls_enabled:
+	if can_control():
 		var input := Input.get_vector("left", "right", "forward", "back")
 		wish = basis * Vector3(input.x, 0, input.y)
 		var sprinting := Input.is_action_pressed("sprint") and input.y < 0.0 and not aiming
@@ -121,11 +153,19 @@ func _physics_process(delta: float) -> void:
 	check_fall()
 
 	_cooldown -= delta
-	if alive and controls_enabled:
+	if reloading:
+		_reload_left -= delta
+		if _reload_left <= 0.0:
+			ammo = MAG
+			reloading = false
+			ammo_changed.emit(ammo, reloading)
+	if not Input.is_action_pressed("fire"):
+		_wait_for_release = false
+	if can_control():
 		aiming = Input.is_action_pressed("aim") and not reloading
 		if Input.is_action_just_pressed("reload"):
 			reload()
-		if Input.is_action_pressed("fire"):
+		if Input.is_action_pressed("fire") and not _wait_for_release:
 			shoot()
 
 
@@ -149,7 +189,7 @@ func _process(delta: float) -> void:
 
 
 func shoot() -> void:
-	if _cooldown > 0.0 or reloading or not alive:
+	if _cooldown > 0.0 or reloading or not can_act():
 		return
 	if ammo <= 0:
 		reload()
@@ -161,7 +201,7 @@ func shoot() -> void:
 	var aim := -camera.global_basis.z
 	aim += camera.global_basis.x * _rng.randfn(0, spread) + camera.global_basis.y * _rng.randfn(0, spread)
 	aim = aim.normalized()
-	var hit := fire_ray(camera.global_position, aim, DAMAGE)
+	var hit := fire_gun(camera.global_position, aim, muzzle.global_position, DAMAGE)
 	var end: Vector3 = hit.position if hit else camera.global_position + aim * 200.0
 	spawn_tracer(muzzle.global_position, end, Color("ffe2a0"))
 	if hit and hit.collider.has_method("take_damage"):
@@ -173,11 +213,8 @@ func shoot() -> void:
 
 
 func reload() -> void:
-	if reloading or ammo == MAG or not alive:
+	if reloading or ammo == MAG or not can_act():
 		return
 	reloading = true
-	ammo_changed.emit(ammo, reloading)
-	await get_tree().create_timer(RELOAD_TIME, false, true).timeout
-	ammo = MAG
-	reloading = false
+	_reload_left = RELOAD_TIME
 	ammo_changed.emit(ammo, reloading)
