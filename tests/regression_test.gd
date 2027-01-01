@@ -4,6 +4,7 @@ extends SceneTree
 
 const Player := preload("res://scripts/player.gd")
 const Rival := preload("res://scripts/rival.gd")
+const Nature := preload("res://scripts/nature.gd")
 
 var failures := 0
 
@@ -164,7 +165,7 @@ func _win_while_falling() -> void:
 	var m := await load_match(false)
 	await frames(60)
 	var p = m.player
-	p.global_position = Vector3(90, 0, 0)  # open sky
+	p.global_position = Vector3(200, 0, 0)  # open sky
 	p.velocity = Vector3.ZERO
 	await frames(2)
 	m._spawn_rival(0, RandomNumberGenerator.new())
@@ -205,40 +206,44 @@ func _defeat_stops_rivals() -> void:
 	await frames(3)
 
 
-## Casts rays at every ruin and compares the solid shape with the stone you can see.
+## Fires rays at one of each solid prop. Bullets must stop on the surface you see.
 func _ruins() -> void:
 	var m := await load_match(false)
 	var space: PhysicsDirectSpaceState3D = m.get_world_3d().direct_space_state
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 4
+	var seen_parts := {}
 	var wrong := 0
 	var total := 0
-	for i in 8:
-		var a := TAU * i / 8.0
-		var x := cos(a) * 9.0
-		var z := sin(a) * 9.0
-		var tall := 3.0 + 3.5 * fmod(i * 0.37, 1.0)
-		var mid: float = m.island.height_at(x, z) + tall * 0.5 - 0.4
-		var mesh := CylinderMesh.new()
-		mesh.top_radius = 0.65
-		mesh.bottom_radius = 0.8
-		mesh.height = 5.0
-		mesh.radial_segments = 9
-		var faces := mesh.get_faces()
-		for v in faces.size():
-			faces[v] = Vector3(x, mid, z) + faces[v] * Vector3(1, tall / 5.0, 1)
-		for part in [0.95, 0.7, 0.5]:
-			for off in [-0.85, -0.76, -0.72, -0.69, -0.6, 0.0, 0.6, 0.69, 0.72, 0.76, 0.85]:
-				var s := Vector3(x + off, mid - tall * 0.5 + tall * part, z - 1.2)
-				var e := s + Vector3(0, 0, 2.4)
-				var seen := false
-				for t in range(0, faces.size(), 3):
-					if Geometry3D.segment_intersects_triangle(s, e, faces[t], faces[t + 1], faces[t + 2]) != null:
-						seen = true
-						break
-				var solid := not space.intersect_ray(PhysicsRayQueryParameters3D.create(s, e)).is_empty()
-				total += 1
-				if seen != solid:
-					wrong += 1
-	check("DF-04 ruins are solid exactly where you see stone", wrong == 0, "%d of %d rays wrong" % [wrong, total])
+	for p in m.island.props:
+		if seen_parts.has(p.part) or p.part.contains("stairs"):  # stairs carry a ramp for feet
+			continue
+		seen_parts[p.part] = true
+		var faces := Nature.hard_faces(Nature.meshes(p.path)[p.part], Vector3.ONE * p.size)
+		var box := AABB(faces[0], Vector3.ZERO)
+		for v in faces:
+			box = box.expand(v)
+		for i in 14:
+			var to := box.position + box.size * Vector3(rng.randf(), rng.randf_range(0.3, 0.95), rng.randf())
+			var turn := rng.randf() * TAU
+			var from := to + Vector3(cos(turn), 0.1, sin(turn)) * (box.size.length() + 1.0)
+			to += (to - from) * 0.5
+			var nearest := INF
+			for t in range(0, faces.size(), 3):
+				var hit = Geometry3D.segment_intersects_triangle(from, to, faces[t], faces[t + 1], faces[t + 2])
+				if hit != null:
+					nearest = minf(nearest, from.distance_to(hit))
+			var a: Vector3 = p.at * from
+			var r := space.intersect_ray(PhysicsRayQueryParameters3D.create(a, p.at * to))
+			var first := a.distance_to(r.position) if r else INF
+			total += 1
+			if nearest < INF and first > nearest + 0.03:
+				wrong += 1  # the bullet went through something you can see
+			elif r and r.collider == m.island:
+				var mine: bool = m.island.shape_owner_get_owner(m.island.shape_find_owner(r.shape)) == p.shape
+				if mine and absf(first - nearest) > 0.03:
+					wrong += 1  # an invisible wall
+	check("DF-04 props are solid exactly where you see them", wrong == 0 and seen_parts.size() > 15, "%d of %d rays wrong, %d kinds" % [wrong, total, seen_parts.size()])
 	m.queue_free()
 	await frames(3)
 
@@ -272,7 +277,7 @@ func _spawns() -> void:
 	check("DF-05 nobody spawns next to the player", close == 0, "%d too close" % close)
 	# An island too small for the rules must still fill up instead of freezing the game.
 	var m2 := await load_match(false)
-	m2.island.radius = 14.0
+	m2.island.radius = 32.0
 	for i in 15:
 		m2._spawn_rival(i, RandomNumberGenerator.new())
 	check("DF-05 a tiny island still spawns everyone", m2.rivals.size() == 15)

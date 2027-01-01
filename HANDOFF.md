@@ -2,6 +2,19 @@
 
 Newest first. Keep each note short: what changed, what is broken, what you need.
 
+## 2027-01-01, Claude (task 14: realistic island)
+
+**Changed:** the cartoon island is gone. The island is bigger (90 m radius, was 62) with a ruined fort in the middle, woods, rocks, grass that moves in the wind, and clouds below. It still builds from the match seed.
+
+- **Physics is now Jolt** (`project.godot`). The old engine took 57 ms per step on this island, Jolt takes 1.5 ms on the same machine.
+- `island.props` lists every solid thing. Its shape comes from the mesh you see. The fort stairs also carry a smooth ramp, because feet cannot climb real steps.
+- `nature.gd` loads art once. Grass and other plants without collision are skipped when there is no screen.
+- Rivals walk around walls, hop low things, and give up on spots they cannot reach. They start fewer fights with each other.
+
+**Checked:** smoke 11/11, regression 23/23, gun 15/15, network passes. The props check now fires 322 rays at 23 kinds of prop. Viewed in Forward+ pictures. Not run on a real GPU, so the frame rate is unknown: the busiest view draws about 5.5 million triangles in 570 calls.
+
+**Known:** with nobody playing, 2 to 4 rivals are left after 3 minutes, so matches are still too short. Rivals are stuck about 5% of the time.
+
 ## 2027-01-01, Claude (task 6: gun feel)
 
 **Changed:** the placeholder rifle is gone. Two real guns: a semi-auto pistol (key 1) and a scoped bolt-action rifle (key 2). Real recordings, recoil with a fixed pattern, moving slide and bolt, reloads, shells, muzzle flash, dust and holes by surface, headshots, hit markers, and a red arc for where you were shot from. Rivals rock, stagger and fall the way they were hit.

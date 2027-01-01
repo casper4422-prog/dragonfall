@@ -24,9 +24,9 @@ func _run() -> void:
 		await physics_frame
 	await _snap(out.path_join("first_person.png"))
 	var cam := Camera3D.new()
-	cam.far = 900.0
+	cam.far = 1500.0
 	m.add_child(cam)
-	cam.look_at_from_position(Vector3(95, 34, 105), Vector3(0, -14, 0))
+	cam.look_at_from_position(Vector3(150, 55, 165), Vector3(0, -22, 0))
 	cam.make_current()
 	m.hud.visible = false
 	await _snap(out.path_join("island.png"))
