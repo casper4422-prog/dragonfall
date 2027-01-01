@@ -8,6 +8,7 @@ var radius := 62.0
 var island_seed := 7
 var solid := true  # false = scenery only, no collision
 
+var _obstacles: Array[Vector3] = []  # x, z and radius of every tree and ruin
 var _noise := FastNoiseLite.new()
 var _tris := PackedVector3Array()
 var _cols := PackedColorArray()
@@ -40,6 +41,14 @@ func random_ground_point(rng: RandomNumberGenerator, max_part := 0.8) -> Vector3
 	var x := cos(a) * r
 	var z := sin(a) * r
 	return Vector3(x, height_at(x, z), z)
+
+
+## Distance from a local point to the nearest tree or ruin.
+func room_at(p: Vector3) -> float:
+	var room := INF
+	for o in _obstacles:
+		room = minf(room, Vector2(p.x - o.x, p.z - o.y).length() - o.z)
+	return room
 
 
 func _top(ring: int, seg: int) -> Vector3:
@@ -113,6 +122,21 @@ func _build_ground() -> void:
 		_add_shape(shape, Transform3D.IDENTITY)
 
 
+## Makes a tree or ruin solid in exactly the shape you see.
+func _add_solid(mesh: CylinderMesh, xf: Transform3D) -> void:
+	var points := PackedVector3Array()
+	for y in [mesh.height * 0.5, -mesh.height * 0.5]:
+		var r := mesh.top_radius if y > 0.0 else mesh.bottom_radius
+		for i in mesh.radial_segments:
+			var a := TAU * i / mesh.radial_segments
+			points.append(xf.basis * Vector3(sin(a) * r, y, cos(a) * r))
+	var shape := ConvexPolygonShape3D.new()
+	shape.points = points
+	_add_shape(shape, Transform3D(Basis.IDENTITY, xf.origin))
+	var wide := maxf(mesh.top_radius, mesh.bottom_radius) * xf.basis.x.length()
+	_obstacles.append(Vector3(xf.origin.x, xf.origin.z, wide))
+
+
 func _add_shape(shape: Shape3D, xf: Transform3D) -> void:
 	var cs := CollisionShape3D.new()
 	cs.shape = shape
@@ -153,6 +177,11 @@ func _cone(r: float, h: float) -> CylinderMesh:
 func _add_trees(count: int) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = island_seed
+	var trunk := CylinderMesh.new()
+	trunk.top_radius = 0.22
+	trunk.bottom_radius = 0.34
+	trunk.height = 2.8
+	trunk.radial_segments = 7
 	var trunks: Array[Transform3D] = []
 	var low: Array[Transform3D] = []
 	var high: Array[Transform3D] = []
@@ -165,21 +194,18 @@ func _add_trees(count: int) -> void:
 		trunks.append(Transform3D(b, p + Vector3.UP * 1.0 * s))
 		low.append(Transform3D(b, p + Vector3.UP * 3.3 * s))
 		high.append(Transform3D(b, p + Vector3.UP * 5.2 * s))
-		var shape := CylinderShape3D.new()
-		shape.radius = 0.35 * s
-		shape.height = 4.0 * s
-		_add_shape(shape, Transform3D(Basis.IDENTITY, p + Vector3.UP * 1.5 * s))
-	var trunk := CylinderMesh.new()
-	trunk.top_radius = 0.22
-	trunk.bottom_radius = 0.34
-	trunk.height = 2.8
-	trunk.radial_segments = 7
+		_add_solid(trunk, trunks[-1])
 	_multimesh(trunk, Color("6b4636"), trunks)
 	_multimesh(_cone(1.9, 3.4), Color("2f7d68"), low, 0.3)
 	_multimesh(_cone(1.35, 2.8), Color("4fa27a"), high, 0.3)
 
 
 func _add_ruins() -> void:
+	var col := CylinderMesh.new()
+	col.top_radius = 0.65
+	col.bottom_radius = 0.8
+	col.height = 5.0
+	col.radial_segments = 9
 	var xfs: Array[Transform3D] = []
 	for i in 8:
 		var a := TAU * i / 8.0
@@ -188,13 +214,5 @@ func _add_ruins() -> void:
 		var tall := 3.0 + 3.5 * fmod(i * 0.37, 1.0)
 		var xf := Transform3D(Basis.from_scale(Vector3(1, tall / 5.0, 1)), Vector3(x, height_at(x, z) + tall * 0.5 - 0.4, z))
 		xfs.append(xf)
-		var shape := CylinderShape3D.new()
-		shape.radius = 0.75
-		shape.height = tall
-		_add_shape(shape, Transform3D(Basis.IDENTITY, xf.origin))
-	var col := CylinderMesh.new()
-	col.top_radius = 0.65
-	col.bottom_radius = 0.8
-	col.height = 5.0
-	col.radial_segments = 9
+		_add_solid(col, xf)
 	_multimesh(col, Color("a89c8c"), xfs, 0.15)

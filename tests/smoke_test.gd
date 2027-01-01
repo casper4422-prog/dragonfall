@@ -74,8 +74,11 @@ func _run() -> void:
 	check("five hits drop a rival", not r.alive)
 	check("last one standing wins", m.finished and p.alive)
 
-	p.take_damage(1000.0)
-	check("player can die", not p.alive)
+	m.queue_free()
+	await frames(5)
+	m = await load_match(false)
+	m.player.take_damage(1000.0)
+	check("player can die", not m.player.alive and m.finished)
 	m.queue_free()
 	await frames(5)
 

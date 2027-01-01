@@ -44,6 +44,7 @@ Engine: Godot 4.8 stable, GDScript.
 
     godot --headless --path . --import
     godot --headless --fixed-fps 60 --path . --script res://tests/smoke_test.gd
+    godot --headless --fixed-fps 60 --path . --script res://tests/regression_test.gd
     godot --path . --script res://tests/screenshot.gd -- <output folder>
 
 ## Code rules
