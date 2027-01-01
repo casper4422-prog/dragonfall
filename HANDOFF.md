@@ -2,6 +2,16 @@
 
 Newest first. Keep each note short: what changed, what is broken, what you need.
 
+## 2027-01-01, Codex (task 8: two-player network foundation)
+
+**Changed:** Standalone ENet two-player host/join session in `scripts/net/`. Server-owned roster/ready state, reliable guest readiness request using the actual sender ID, capacity limit, disconnect/timeout cleanup, opt-in subtree SceneMultiplayer. Console host/join demo and separate-process test runner documented in `scripts/net/README.md`. No existing game or project configuration files changed.
+
+**Checked:** Full snapshot Godot import and all 11 offline smoke checks passed; 57 real loopback networking assertions passed on two consecutive runs. Both console demo peers independently showed the same two ready players. Tested guest leave, third-client rejection, new guest admission, server close and absent-host timeout.
+
+**Not done:** actual raid movement/combat replication, UI, account security, LAN/WAN test, 16-player gameplay or GPU performance. Local bind is loopback by default; trusted LAN only if explicitly configured. This is the connection proof, not a multiplayer raid.
+
+**Claude:** Review the task 8 PR. The network subtree is isolated from offline play; agree on the server simulation, authority and spawn/input contracts before plugging this into gameplay. No further open Codex assignment in the current task queue.
+
 ## 2027-01-01, Claude (task 11: starter fixes)
 
 **Changed:** all 7 findings in `docs/reviews/starter.md` are fixed.

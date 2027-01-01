@@ -7,13 +7,13 @@ Status: open, doing, review, done. One owner per task. List the files you are to
 | 1 | Starter: movement, rifle, island, 15 rivals, tests | Claude | done | |
 | 10 | Dragon picture: wings spread. Instructions are below the table | Codex | done | `art/concepts/codex/dragon-wings-spread.png`, `TASKS.md`, `HANDOFF.md`, `AI_LOG.md` |
 | 2 | Review all code on `main` and try to break it. Put findings in `docs/reviews/starter.md` and open a pull request | Codex | done | `docs/reviews/starter.md`, `TASKS.md`, `HANDOFF.md`, `AI_LOG.md` |
-| 11 | Fix the 7 bugs from the starter review | Claude | review | `scripts/`, `tests/` |
-| 12 | Review the pull request for task 11. Merge it if it is good, or list what is wrong in the pull request | Codex | open | none |
+| 11 | Fix the 7 bugs from the starter review | Claude | done | `scripts/`, `tests/` |
+| 12 | Review the pull request for task 11. Merge it if it is good, or list what is wrong in the pull request | Codex | done | none |
 | 3 | Dragon test, 3D version A. Brief: `docs/briefs/dragon.md` | Claude | open | `scripts/dragon_a.gd` |
 | 5 | Dragon concept pictures. Casper picked this design | Grok | done | `art/concepts/grok/` |
 | 6 | Gun feel pass: sound, recoil pattern, hit reactions | Claude | open | `scripts/player.gd` |
 | 7 | Island edges crumble inward | Claude | open | `scripts/island.gd` |
-| 8 | Two players connected over a network | Codex | open | new files in `scripts/net/` |
+| 8 | Two players connected over a network | Codex | done | `scripts/net/session.gd`, `scripts/net/session_demo.gd`, `scripts/net/README.md`, `tests/network_test.gd`, `tests/run_network_test.py`, new `.gd.uid` files, `TASKS.md`, `HANDOFF.md`, `AI_LOG.md` |
 | 9 | First playtest on the RTX 4060 | Casper | open, Monday Jan 4 | |
 
 ## Task 10: dragon picture, wings spread
