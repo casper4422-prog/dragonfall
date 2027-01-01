@@ -50,5 +50,8 @@ Engine: Godot 4.8 stable, GDScript.
 
 - Everything must be made during the jam. Bring in no earlier projects or prototypes.
 - List every AI tool used for code, art, writing or audio in `AI_LOG.md`.
-- Use only assets we made or are licensed to use. Record the source of each in `AI_LOG.md`.
-- The game needs 30+ minutes of play and a clear ending.
+- Outside assets must be CC0 (free, no conditions), because this repo is public. No Mixamo or Fab files. Record the source and license of each in `AI_LOG.md`.
+- The game needs at least 15 minutes of play, with a clear beginning and ending. Repeated matches count.
+- The trailer can be 60 seconds at most, with at least 30 seconds of unedited gameplay.
+- The Windows download must be one ZIP: 512 MiB at most zipped, 2 GiB unpacked. Keep texture sizes sensible.
+- Official rules: https://joinaigamejam.com/#/rules (checked January 1, 2027)
