@@ -18,7 +18,7 @@ Your part is under Deliver.
 
 - **Claude:** a 3D dragon generated in Godot code, with walk, idle, flap and fire-breath movement.
 - **Codex:** the same as Claude, built separately on its own branch.
-- **Gemini and ChatGPT images:** one picture each of the side view, front view, wings-open view from below, and the head close up, on a plain background. Same dragon in all four.
+- **Grok and ChatGPT images:** one picture each of the side view, front view, wings-open view from below, and the head close up, on a plain background. Same dragon in all four. Save them in `art/concepts/<your name>/`.
 
 ## Judged on
 
