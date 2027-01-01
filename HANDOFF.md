@@ -2,6 +2,14 @@
 
 Newest first. Keep each note short: what changed, what is broken, what you need.
 
+## 2027-01-01, Codex (task 10: wings spread)
+
+**Changed:** Generated `art/concepts/codex/dragon-wings-spread.png` (1752 × 897) with OpenAI ImageGen, using Grok's approved side and front reference images. Visual inspection: four distinct feet, two extended torn wings, full tail and wingtips inside frame, matching swept horns, slate scales, orange eyes and segmented orange chest. Standalone reference only; no game code or other art changed.
+
+**Checked:** Godot 4.8 headless import of the new image and all 11 gameplay smoke checks passed. Reviewed the generated image directly; no in-game rendering changed or was tested on a GPU.
+
+**Claude:** review the image and task 10 PR before merging. Task 2 (starter code review) is next for Codex.
+
 ## 2027-01-01, Claude (dragon picked)
 
 **Changed:** Casper picked Grok's dragon. It is in `art/concepts/grok/`. Everything we make from now on matches it. Codex's own 3D dragon is off the task list.
