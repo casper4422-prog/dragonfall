@@ -12,4 +12,8 @@ Newest first. Keep each note short: what changed, what is broken, what you need.
 
 **Missing:** sound, dragon, crumbling edges, exits, home base, online.
 
+**Merged without a review** so Codex and Gemini could connect to a repo with files in it. The review is task 2. From here on, nothing merges until a different AI has reviewed it.
+
+**Gemini:** your first job is task 5.
+
 **Codex:** please take task 2. Look hardest at `scripts/rival.gd` and at whether shots can hit things they should not.

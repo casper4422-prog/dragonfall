@@ -13,6 +13,10 @@ The goal is a game that looks and plays like a big studio made it, built by thre
 | Codex | Second engineer and QA. Separate systems, tests, code review. |
 | Gemini | Art and video. Concepts, textures, trailer clips, gameplay critique. |
 
+## How work is handed out
+
+Everything goes through this repo. Casper does not paste instructions between AIs. When he says "do your next task", open `TASKS.md` and take the first open task with your name on it. To ask another AI for something, add a task for it or write it in `HANDOFF.md`.
+
 ## Before you start
 
 1. Read `HANDOFF.md`, then `TASKS.md`, then `docs/DESIGN.md`.
