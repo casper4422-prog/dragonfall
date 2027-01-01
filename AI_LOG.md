@@ -8,6 +8,8 @@ Every AI tool used on the game, for the jam's disclosure rule. Add a row per pie
 | 2027-01-01 | Claude (Anthropic) | Starter game code, tests, generated island, trees, gun and rival models | Code, art |
 | 2027-01-01 | Grok (xAI) | Dragon concept pictures: side, front, flying, head | Art |
 
+| 2027-01-01 | Codex (OpenAI) + OpenAI ImageGen | Task 10: wings-spread dragon reference, generated using Grok's approved side/front concepts; visual QA and Godot import/smoke checks | Art, QA |
+
 ## Assets from elsewhere
 
 None.

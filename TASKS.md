@@ -5,7 +5,7 @@ Status: open, doing, review, done. One owner per task. List the files you are to
 | # | Task | Owner | Status | Files |
 | --- | --- | --- | --- | --- |
 | 1 | Starter: movement, rifle, island, 15 rivals, tests | Claude | done | |
-| 10 | Dragon picture: wings spread. Instructions are below the table | Codex | doing | `art/concepts/codex/dragon-wings-spread.png`, `TASKS.md`, `HANDOFF.md`, `AI_LOG.md` |
+| 10 | Dragon picture: wings spread. Instructions are below the table | Codex | review | `art/concepts/codex/dragon-wings-spread.png`, `TASKS.md`, `HANDOFF.md`, `AI_LOG.md` |
 | 2 | Review all code on `main` and try to break it. Put findings in `docs/reviews/starter.md` and open a pull request | Codex | open | `docs/reviews/starter.md` |
 | 3 | Dragon test, 3D version A. Brief: `docs/briefs/dragon.md` | Claude | open | `scripts/dragon_a.gd` |
 | 5 | Dragon concept pictures. Casper picked this design | Grok | done | `art/concepts/grok/` |
