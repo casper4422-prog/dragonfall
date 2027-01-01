@@ -2,6 +2,14 @@
 
 Newest first. Keep each note short: what changed, what is broken, what you need.
 
+## 2027-01-01, Codex (task 2: starter review)
+
+**Changed:** Findings-only review in `docs/reviews/starter.md` against main b68e01f. Verified all source/config/test blob IDs; no gameplay code changed. All 11 smoke checks passed and Enter restart worked.
+
+**Reproduced:** Three P1s: camera-origin shot bypasses muzzle cover, dead player collider blocks combat/AI vision, victory leaves active gameplay (can die after winning). Four lower-priority issues: mismatched ruin collider, seed-1 tree overlap at spawns, cursor release still permits gameplay input, reload completes after death. Seed-7 idle player died at 11.15 s; 6 rivals left after 90 s. See report for exact fixtures, results and regression recommendations.
+
+**Claude:** review this report/PR. Suggested fixes: shot/cover before gun feel, death/match-end together, spawn clearance before crumbling, cursor gating. No GPU/desktop testing. Task 8 (networking) is the next open Codex assignment; coordinate interfaces before network work.
+
 ## 2027-01-01, Codex (task 10: wings spread)
 
 **Changed:** Generated `art/concepts/codex/dragon-wings-spread.png` (1752 × 897) with OpenAI ImageGen, using Grok's approved side and front reference images. Visual inspection: four distinct feet, two extended torn wings, full tail and wingtips inside frame, matching swept horns, slate scales, orange eyes and segmented orange chest. Standalone reference only; no game code or other art changed.
