@@ -1,6 +1,6 @@
 # Dragonfall: rules for every AI on this project
 
-Dragonfall (placeholder name) is a stylized first-person extraction battle royale on falling sky islands, with tameable dragons. It is an entry in the Asmongold AI Game Jam. All work on it started on or after January 1, 2027; entries close January 28, 2027 at 11:59 pm Central.
+Dragonfall (placeholder name) is a realistic first-person extraction battle royale on falling sky islands, with tameable dragons. It is an entry in the Asmongold AI Game Jam. All work on it started on or after January 1, 2027; entries close January 28, 2027 at 11:59 pm Central.
 
 The goal is a game that looks and plays like a big studio made it, built by three AIs under one human director.
 
