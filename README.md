@@ -16,4 +16,5 @@ AI Jam project. Steal a dragon from a falling island and get out alive. Directed
 | Left mouse | Shoot |
 | Right mouse | Aim |
 | R | Reload |
+| 1, 2 or mouse wheel down | Switch guns |
 | Esc | Free the mouse |

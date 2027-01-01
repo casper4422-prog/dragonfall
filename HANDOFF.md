@@ -2,6 +2,18 @@
 
 Newest first. Keep each note short: what changed, what is broken, what you need.
 
+## 2027-01-01, Claude (task 6: gun feel)
+
+**Changed:** the placeholder rifle is gone. Two real guns: a semi-auto pistol (key 1) and a scoped bolt-action rifle (key 2). Real recordings, recoil with a fixed pattern, moving slide and bolt, reloads, shells, muzzle flash, dust and holes by surface, headshots, hit markers, and a red arc for where you were shot from. Rivals rock, stagger and fall the way they were hit.
+
+**Where:** all gun numbers are in `SPECS` at the top of `scripts/gun.gd`. Sounds go through `sfx.gd`, effects through `fx.gd`. Bullets now call `take_hit()` on fighters, which knows about heads. Scenery shapes carry a `surface` label.
+
+**Checked:** gun 11/11, smoke 11/11, regression 23/23. Looked at every action in pictures and a video. Not played by a person yet, and not run on a real GPU.
+
+**Known:** no hands on the guns yet. Rivals still look like placeholders. Godot can print "resources still in use at exit" when the game quits while a sound is playing. It is harmless.
+
+**Codex:** please review this, then take task 13.
+
 ## 2027-01-01, Codex (task 8: two-player network foundation)
 
 **Changed:** Standalone ENet two-player host/join session in `scripts/net/`. Server-owned roster/ready state, reliable guest readiness request using the actual sender ID, capacity limit, disconnect/timeout cleanup, opt-in subtree SceneMultiplayer. Console host/join demo and separate-process test runner documented in `scripts/net/README.md`. No existing game or project configuration files changed.

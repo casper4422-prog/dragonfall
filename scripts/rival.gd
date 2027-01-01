@@ -18,6 +18,9 @@ var _think := 0.0
 var _shot := 1.5
 var _strafe := 1.0
 var _body: Node3D
+var _flinch := Spring.new(140.0, 11.0)  # body rocks when shot
+var _stagger := 0.0                    # slowed and off balance for this long
+var _last_dir := Vector3.FORWARD        # which way the last bullet pushed
 
 
 func _ready() -> void:
@@ -29,6 +32,7 @@ func _ready() -> void:
 	cs.position.y = 0.9
 	add_child(cs)
 	_build_body()
+	was_hit.connect(_on_hit)
 	_goal = global_position
 	_think = rng.randf() * 0.4
 
@@ -94,13 +98,16 @@ func _physics_process(delta: float) -> void:
 		if _shot <= 0.0:
 			_shot = rng.randf_range(0.25, 0.9)
 			_shoot()
+			if not can_act():
+				return  # that shot ended the match
 	else:
 		var to := _goal - global_position
 		to.y = 0
 		if to.length() > 1.5:
 			wish = to.normalized()
 			_face(wish, delta)
-	wish = wish.limit_length(1.0) * SPEED
+	_stagger = maxf(_stagger - delta, 0.0)
+	wish = wish.limit_length(1.0) * SPEED * (0.35 if _stagger > 0.0 else 1.0)
 	if island and not _safe(global_position + wish * 0.5):
 		var back := island.global_position - global_position
 		back.y = 0
@@ -110,6 +117,20 @@ func _physics_process(delta: float) -> void:
 	velocity.z = lerpf(velocity.z, wish.z, 1.0 - exp(-8.0 * delta))
 	move_and_slide()
 	check_fall()
+
+
+## Rocks the body away from the bullet, slows it down and spoils its next shot.
+func _on_hit(_point: Vector3, dir: Vector3, head: bool) -> void:
+	_last_dir = dir
+	var push := global_basis.inverse() * dir
+	_flinch.kick(Vector3(push.z, 0, -push.x) * (6.5 if head else 4.0))
+	_stagger = 0.3
+	_shot = maxf(_shot, 0.3)
+
+
+func _process(delta: float) -> void:
+	if alive:
+		_body.rotation = _flinch.step(delta)
 
 
 func _face(dir: Vector3, delta: float) -> void:
@@ -155,6 +176,7 @@ func _shoot() -> void:
 	aim = (aim + Vector3(rng.randfn(0, miss), rng.randfn(0, miss * 0.6), rng.randfn(0, miss))).normalized()
 	var hit := fire_gun(from, aim, to_global(BARREL), DAMAGE)
 	var end: Vector3 = hit.position if hit else from + aim * 80.0
+	Sfx.at(get_parent(), "rival_shot", to_global(BARREL), 2.0, 14.0)
 	spawn_tracer(to_global(BARREL), end, Color("ff8a5c"))
 
 
@@ -165,7 +187,20 @@ func take_damage(amount: float, attacker: Node = null) -> void:
 		_think = 0.8
 	elif not alive:
 		collision_mask = 0
-		var tw := create_tween()
-		tw.tween_property(_body, "rotation:x", PI * 0.5, 0.35)
-		tw.tween_interval(3.0)
-		tw.tween_callback(queue_free)
+		_fall()
+
+
+## Knocked down in the direction of the killing shot, with a small bounce.
+func _fall() -> void:
+	var push := global_basis.inverse() * Vector3(_last_dir.x, 0, _last_dir.z)
+	push = push.normalized() if push.length() > 0.1 else Vector3.BACK
+	var axis := Vector3.UP.cross(push).normalized()
+	var start := _body.quaternion
+	var tw := create_tween()
+	tw.tween_method(func(a: float): _body.quaternion = Quaternion(axis, a) * start, 0.0, PI * 0.5, 0.42).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tw.parallel().tween_property(_body, "position", push * 0.7 + Vector3.UP * 0.3, 0.42).set_ease(Tween.EASE_OUT)
+	tw.tween_callback(func(): Sfx.at(get_parent(), "hit_dirt", global_position, 2.0, 6.0))
+	tw.tween_method(func(a: float): _body.quaternion = Quaternion(axis, a) * start, PI * 0.5, PI * 0.5 - 0.09, 0.09)
+	tw.tween_method(func(a: float): _body.quaternion = Quaternion(axis, a) * start, PI * 0.5 - 0.09, PI * 0.5, 0.1)
+	tw.tween_interval(3.0)
+	tw.tween_callback(queue_free)

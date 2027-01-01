@@ -49,10 +49,10 @@ func _run() -> void:
 	await frames(60)
 
 	p.shoot()
-	check("a shot uses one round", p.ammo == p.MAG - 1)
+	check("a shot uses one round", p.ammo == p.mag - 1)
 	p.reload()
 	await frames(110)
-	check("reload refills the magazine", p.ammo == p.MAG and not p.reloading)
+	check("reload refills the magazine", p.ammo == p.mag and not p.reloading)
 
 	p.rotate_y(PI / 8.0)  # look between the ruin columns
 	p.velocity = Vector3.ZERO
@@ -67,8 +67,7 @@ func _run() -> void:
 	r.global_position = p.camera.global_position + ahead * 3.0 - Vector3.UP * 1.1
 	await frames(2)
 	for i in 5:
-		p._cooldown = 0.0
-		p._recoil = Vector2.ZERO
+		p.settle()
 		p.shoot()
 		await frames(1)
 	check("five hits drop a rival", not r.alive)

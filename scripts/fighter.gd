@@ -1,11 +1,17 @@
 extends CharacterBody3D
 ## Shared by the player and AI rivals: health, damage, death and shooting.
 
+const Fx := preload("res://scripts/fx.gd")
+const Sfx := preload("res://scripts/sfx.gd")
+const Spring := preload("res://scripts/spring.gd")
+
 signal damaged(amount: float, attacker: Node)
 signal died(attacker: Node)
+signal was_hit(point: Vector3, dir: Vector3, head: bool)  # sent before the damage
 
 const MAX_HEALTH := 100.0
 const KILL_PLANE := -70.0
+const HEAD_HEIGHT := 1.42  # a hit above this, from the feet, is a headshot
 
 var health := MAX_HEALTH
 var alive := true
@@ -33,6 +39,16 @@ func take_damage(amount: float, attacker: Node = null) -> void:
 		died.emit(attacker)
 
 
+## A bullet landed. Returns true for a headshot.
+func take_hit(amount: float, attacker: Node, point: Vector3, dir: Vector3, head_times := 1.0) -> bool:
+	if not can_act():
+		return false
+	var head := to_local(point).y > HEAD_HEIGHT
+	was_hit.emit(point, dir, head)
+	take_damage(amount * (head_times if head else 1.0), attacker)
+	return head
+
+
 ## The match is over for this fighter. Alive or dead, it freezes where it is, even in the air.
 func stand_down() -> void:
 	in_match = false
@@ -52,7 +68,8 @@ func _ray(from: Vector3, to: Vector3) -> Dictionary:
 
 ## Aims from the eye but fires from the barrel, so cover in front of the gun counts.
 ## Returns the one true impact (empty if nothing was hit) and deals damage there.
-func fire_gun(eye: Vector3, dir: Vector3, barrel: Vector3, damage: float, reach := 250.0) -> Dictionary:
+## The result also has "head": true for a headshot.
+func fire_gun(eye: Vector3, dir: Vector3, barrel: Vector3, damage: float, head_times := 1.0, reach := 250.0) -> Dictionary:
 	if not can_act():
 		return {}
 	# First: is the barrel itself poking through something?
@@ -65,8 +82,9 @@ func fire_gun(eye: Vector3, dir: Vector3, barrel: Vector3, damage: float, reach 
 			hit = _ray(barrel, aim + (aim - barrel).normalized() * 0.05)
 		if not hit:
 			hit = seen
-	if hit and hit.collider.has_method("take_damage"):
-		hit.collider.take_damage(damage, self)
+	if hit:
+		Fx.impact(get_parent(), hit)
+		hit.head = hit.collider.has_method("take_hit") and hit.collider.take_hit(damage, self, hit.position, dir, head_times)
 	return hit
 
 
@@ -88,10 +106,10 @@ func check_fall() -> void:
 ## Draws a short-lived glowing line for a shot.
 func spawn_tracer(from: Vector3, to: Vector3, color: Color) -> void:
 	var length := from.distance_to(to)
-	if length < 1.0:
+	if length < 3.0:
 		return
 	var mesh := BoxMesh.new()
-	mesh.size = Vector3(0.035, 0.035, length)
+	mesh.size = Vector3(0.018, 0.018, length)
 	var mat := StandardMaterial3D.new()
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mat.albedo_color = color

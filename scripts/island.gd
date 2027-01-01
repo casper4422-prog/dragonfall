@@ -119,11 +119,11 @@ func _build_ground() -> void:
 		var shape := ConcavePolygonShape3D.new()
 		shape.backface_collision = true
 		shape.set_faces(_tris)
-		_add_shape(shape, Transform3D.IDENTITY)
+		_add_shape(shape, Transform3D.IDENTITY, "dirt")
 
 
 ## Makes a tree or ruin solid in exactly the shape you see.
-func _add_solid(mesh: CylinderMesh, xf: Transform3D) -> void:
+func _add_solid(mesh: CylinderMesh, xf: Transform3D, surface: String) -> void:
 	var points := PackedVector3Array()
 	for y in [mesh.height * 0.5, -mesh.height * 0.5]:
 		var r := mesh.top_radius if y > 0.0 else mesh.bottom_radius
@@ -132,13 +132,14 @@ func _add_solid(mesh: CylinderMesh, xf: Transform3D) -> void:
 			points.append(xf.basis * Vector3(sin(a) * r, y, cos(a) * r))
 	var shape := ConvexPolygonShape3D.new()
 	shape.points = points
-	_add_shape(shape, Transform3D(Basis.IDENTITY, xf.origin))
+	_add_shape(shape, Transform3D(Basis.IDENTITY, xf.origin), surface)
 	var wide := maxf(mesh.top_radius, mesh.bottom_radius) * xf.basis.x.length()
 	_obstacles.append(Vector3(xf.origin.x, xf.origin.z, wide))
 
 
-func _add_shape(shape: Shape3D, xf: Transform3D) -> void:
+func _add_shape(shape: Shape3D, xf: Transform3D, surface: String) -> void:
 	var cs := CollisionShape3D.new()
+	cs.set_meta("surface", surface)  # decides bullet dust and sound
 	cs.shape = shape
 	cs.transform = xf
 	add_child(cs)
@@ -194,7 +195,7 @@ func _add_trees(count: int) -> void:
 		trunks.append(Transform3D(b, p + Vector3.UP * 1.0 * s))
 		low.append(Transform3D(b, p + Vector3.UP * 3.3 * s))
 		high.append(Transform3D(b, p + Vector3.UP * 5.2 * s))
-		_add_solid(trunk, trunks[-1])
+		_add_solid(trunk, trunks[-1], "wood")
 	_multimesh(trunk, Color("6b4636"), trunks)
 	_multimesh(_cone(1.9, 3.4), Color("2f7d68"), low, 0.3)
 	_multimesh(_cone(1.35, 2.8), Color("4fa27a"), high, 0.3)
@@ -214,5 +215,5 @@ func _add_ruins() -> void:
 		var tall := 3.0 + 3.5 * fmod(i * 0.37, 1.0)
 		var xf := Transform3D(Basis.from_scale(Vector3(1, tall / 5.0, 1)), Vector3(x, height_at(x, z) + tall * 0.5 - 0.4, z))
 		xfs.append(xf)
-		_add_solid(col, xf)
+		_add_solid(col, xf, "stone")
 	_multimesh(col, Color("a89c8c"), xfs, 0.15)
