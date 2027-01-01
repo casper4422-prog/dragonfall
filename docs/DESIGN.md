@@ -33,7 +33,7 @@ AI rivals are optional. Solo always works offline. Online for 16 is planned, aft
 
 ## Look
 
-Stylized: bold shapes, strong light, clean color. Not realistic, not gritty.
+Realistic. Scanned rock, ground and plants, natural light, real skies. Creatures are fantasy but look like living animals. No cartoon shapes, no visible polygons.
 
 ## Build order
 
