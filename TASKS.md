@@ -11,7 +11,7 @@ Status: open, doing, review, done. One owner per task. List the files you are to
 | 5 | Dragon concept pictures. Casper picked this design | Grok | done | `art/concepts/grok/` |
 | 6 | Gun feel pass: sound, recoil pattern, hit reactions | Claude | open | `scripts/player.gd` |
 | 7 | Island edges crumble inward | Claude | open | `scripts/island.gd` |
-| 8 | Two players connected over a network | Codex | open | new files in `scripts/net/` |
+| 8 | Two players connected over a network | Codex | doing | `scripts/net/session.gd`, `scripts/net/README.md`, `tests/network_test.gd`, `tests/run_network_test.py`, `TASKS.md`, `HANDOFF.md`, `AI_LOG.md` |
 | 9 | First playtest on the RTX 4060 | Casper | open, Monday Jan 4 | |
 
 ## Task 10: dragon picture, wings spread
