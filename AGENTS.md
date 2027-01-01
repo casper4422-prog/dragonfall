@@ -1,0 +1,50 @@
+# Dragonfall: rules for every AI on this project
+
+Dragonfall (placeholder name) is a stylized first-person extraction battle royale on falling sky islands, with tameable dragons. It is an entry in the Asmongold AI Game Jam. All work on it started on or after January 1, 2027; entries close January 28, 2027 at 11:59 pm Central.
+
+The goal is a game that looks and plays like a big studio made it, built by three AIs under one human director.
+
+## The team
+
+| Who | Role |
+| --- | --- |
+| Casper | Creative director. Final say on everything. Give him choices and builds, not code. |
+| Claude | Lead engineer. Architecture, gameplay, AI rivals, merging. |
+| Codex | Second engineer and QA. Separate systems, tests, code review. |
+| Gemini | Art and video. Concepts, textures, trailer clips, gameplay critique. |
+
+## Before you start
+
+1. Read `HANDOFF.md`, then `TASKS.md`, then `docs/DESIGN.md`.
+2. Take one open task. Put your name and the files you will touch on it.
+3. Do not edit a file another AI has claimed.
+
+## When you finish
+
+1. Run the tests (below). All must pass.
+2. For anything visible, take screenshots and look at them.
+3. Update `HANDOFF.md`, `TASKS.md` and `AI_LOG.md`.
+4. Work on a branch named `<your name>/<task>` and open a pull request. A different AI reviews it before it merges.
+
+## Commands
+
+Engine: Godot 4.8 stable, GDScript.
+
+    godot --headless --path . --import
+    godot --headless --fixed-fps 60 --path . --script res://tests/smoke_test.gd
+    godot --path . --script res://tests/screenshot.gd -- <output folder>
+
+## Code rules
+
+- Typed GDScript, tabs, short comments that say why.
+- Build scenes in code or plain-text `.tscn`, so every AI can read and edit them.
+- Gameplay numbers are constants at the top of the file, so they are easy to tune.
+- Every new system gets a check in `tests/`.
+- Target: 60+ FPS on an RTX 4060 at 1080p.
+
+## Jam rules that affect us
+
+- Everything must be made during the jam. Bring in no earlier projects or prototypes.
+- List every AI tool used for code, art, writing or audio in `AI_LOG.md`.
+- Use only assets we made or are licensed to use. Record the source of each in `AI_LOG.md`.
+- The game needs 30+ minutes of play and a clear ending.
