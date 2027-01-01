@@ -4,17 +4,21 @@ extends Node3D
 
 enum Mode { IDLE, WALK, FLY }
 
-const SIDES := 9                  # points around each body ring, low on purpose for the faceted look
+const SIDES := 28                 # points around each body ring
+const DETAIL := 4                 # extra rings along every tube
+const SCALES := 22                # scales around the body
 const WALK_RATE := 5.0            # leg cycle speed, radians per second
 const FLAP_RATE := 4.2
 const BLEND := 4.0                # how fast animations fade into each other
 
-const BACK := Color("2b3566")
-const BACK_LIGHT := Color("47579c")
-const BELLY := Color("e3bd8a")
-const HORN := Color("f0dfc2")
+const BACK := Color("33426f")
+const BACK_LIGHT := Color("6f83b5")
+const BELLY := Color("f0d3a2")
+const HORN := Color("b8a283")
 const WING_IN := Color("7a2450")
 const WING_OUT := Color("ff8147")
+const Scales := preload("res://shaders/scales.gdshader")
+
 const EMBER := Color("ff9a1f")
 
 var mode := Mode.IDLE
@@ -93,14 +97,18 @@ func _make_bones() -> void:
 
 # --- Mesh building ----------------------------------------------------------
 
-## Adds one flat triangle. `w` holds a {bone: weight} dictionary for each corner.
-func _tri(surface: String, p: Array, w: Array, facing: Vector3, color: Color) -> void:
+## Adds one triangle. `w` holds a {bone: weight} dictionary for each corner. `color` is one
+## color or one per corner. Corners in the same place share a smooth normal.
+func _tri(surface: String, p: Array, w: Array, facing: Vector3, color: Variant, uv: Array = [Vector2.ZERO, Vector2.ZERO, Vector2.ZERO]) -> void:
+	var c: Array = color if color is Array else [color, color, color]
 	if ((p[0] - p[2]) as Vector3).cross(p[0] - p[1]).dot(facing) < 0.0:
 		p = [p[0], p[2], p[1]]
 		w = [w[0], w[2], w[1]]
+		c = [c[0], c[2], c[1]]
+		uv = [uv[0], uv[2], uv[1]]
 	if not _surfaces.has(surface):
 		_surfaces[surface] = []
-	_surfaces[surface].append([p, w, color])
+	_surfaces[surface].append([p, w, c, uv])
 
 
 static func _mix(a: Dictionary, b: Dictionary, t: float) -> Dictionary:
@@ -115,6 +123,7 @@ static func _mix(a: Dictionary, b: Dictionary, t: float) -> Dictionary:
 ## Skins a smooth tube through nodes of [position, half width, half height, bone].
 ## `ref` is roughly sideways; `belly` paints the underside.
 func _tube(nodes: Array, ref: Vector3, steps: int, color: Color, belly := false, sides := SIDES) -> void:
+	steps *= DETAIL
 	var rings := []
 	for i in nodes.size() - 1:
 		var a: Array = nodes[maxi(i - 1, 0)]
@@ -128,41 +137,79 @@ func _tube(nodes: Array, ref: Vector3, steps: int, color: Color, belly := false,
 				maxf(cubic_interpolate(b[2], c[2], a[2], d[2], t), 0.005),
 				_mix({b[3]: 1.0}, {c[3]: 1.0}, smoothstep(0.0, 1.0, t))])
 	var loops := []
+	var colors := []
+	var along_uv := PackedFloat32Array()
+	var run := 0.0
+	# Fewer scales on thin limbs, so scales stay a similar size everywhere.
+	var around := SCALES if sides == SIDES else 12
 	for i in rings.size():
+		if i > 0:
+			var girth: float = TAU * 0.5 * (rings[i][1] + rings[i][2])
+			run += (rings[i][0] as Vector3).distance_to(rings[i - 1][0]) / maxf(girth / around, 0.035)
+		along_uv.append(run)
 		var along: Vector3 = (rings[mini(i + 1, rings.size() - 1)][0] - rings[maxi(i - 1, 0)][0]).normalized()
 		var right := (ref - along * along.dot(ref)).normalized()
 		var up := right.cross(along)
 		if up.y < 0.0 and belly:
 			up = -up
 		var loop := []
+		var tint := []
 		for k in sides:
-			var ang := TAU * (k + 0.5) / sides
-			loop.append(rings[i][0] + right * cos(ang) * rings[i][1] + up * sin(ang) * rings[i][2])
+			var ang := TAU * k / sides
+			var high := sin(ang)
+			loop.append(rings[i][0] + right * cos(ang) * rings[i][1] + up * high * rings[i][2])
+			var c := color
+			if color == BACK:
+				c = BACK_LIGHT.lerp(BACK, smoothstep(-0.5, 0.75, high if belly else 0.1))
+			c.a = 0.0
+			if belly:
+				var b := 1.0 - smoothstep(-0.68, -0.5, high)
+				c = c.lerp(BELLY, b)
+				c.a = b
+			tint.append(c)
 		loops.append(loop)
+		colors.append(tint)
+	var surface := "skin" if color == BACK else "bone"
 	for i in rings.size() - 1:
 		for k in sides:
 			var k2 := (k + 1) % sides
-			var high := sin(TAU * (k + 1.0) / sides)
-			var c := color.lerp(BACK_LIGHT if color == BACK else color.lightened(0.15), _rng.randf() * 0.55)
-			if belly and high < -0.45:
-				c = BELLY.darkened(0.12 * (i % 2))
 			var mid: Vector3 = (rings[i][0] + rings[i + 1][0]) * 0.5
 			var out: Vector3 = (loops[i][k] + loops[i + 1][k2]) * 0.5 - mid
-			_tri("skin", [loops[i][k], loops[i][k2], loops[i + 1][k2]], [rings[i][3], rings[i][3], rings[i + 1][3]], out, c)
-			_tri("skin", [loops[i][k], loops[i + 1][k2], loops[i + 1][k]], [rings[i][3], rings[i + 1][3], rings[i + 1][3]], out, c)
+			var u0 := float(k) / sides * around
+			var u1 := float(k + 1) / sides * around
+			var v0 := along_uv[i]
+			var v1 := along_uv[i + 1]
+			_tri(surface, [loops[i][k], loops[i][k2], loops[i + 1][k2]], [rings[i][3], rings[i][3], rings[i + 1][3]], out,
+				[colors[i][k], colors[i][k2], colors[i + 1][k2]], [Vector2(u0, v0), Vector2(u1, v0), Vector2(u1, v1)])
+			_tri(surface, [loops[i][k], loops[i + 1][k2], loops[i + 1][k]], [rings[i][3], rings[i + 1][3], rings[i + 1][3]], out,
+				[colors[i][k], colors[i + 1][k2], colors[i + 1][k]], [Vector2(u0, v0), Vector2(u1, v1), Vector2(u0, v1)])
 	for e in [0, rings.size() - 1]:
 		var away: Vector3 = rings[e][0] - rings[1 if e == 0 else e - 1][0]
 		for k in sides:
-			_tri("skin", [rings[e][0], loops[e][k], loops[e][(k + 1) % sides]], [rings[e][3], rings[e][3], rings[e][3]], away, color)
+			var k2: int = (k + 1) % sides
+			_tri(surface, [rings[e][0], loops[e][k], loops[e][k2]], [rings[e][3], rings[e][3], rings[e][3]], away, [colors[e][0], colors[e][k], colors[e][k2]])
 
 
-## A four-sided spike for horns, teeth, claws and back plates.
-func _spike(base: Vector3, tip: Vector3, wide: Vector3, thick: Vector3, bone: Variant, color: Color, surface := "skin") -> void:
+## A smooth curved-sided spike for horns, teeth, claws and back plates.
+func _spike(base: Vector3, tip: Vector3, wide: Vector3, thick: Vector3, bone: Variant, color: Color, surface := "bone") -> void:
 	var w: Dictionary = bone if bone is Dictionary else {bone: 1.0}
-	var c := [base + wide, base + thick, base - wide, base - thick]
-	for i in 4:
-		var mid: Vector3 = (c[i] + c[(i + 1) % 4]) * 0.5
-		_tri(surface, [c[i], c[(i + 1) % 4], tip], [w, w, w], mid - base, color.darkened(0.12 * (i % 2)))
+	var levels := 5
+	var around := 12
+	for l in levels:
+		for k in around:
+			var q := []
+			for c in [[l, k], [l, k + 1], [l + 1, k + 1], [l + 1, k]]:
+				var t: float = float(c[0]) / levels
+				var ang: float = TAU * (c[1] % around) / around
+				# Bulges slightly before the point, so it reads as grown, not cut.
+				var size := pow(1.0 - t, 0.8)
+				q.append(base.lerp(tip, t) + (wide * cos(ang) + thick * sin(ang)) * size)
+			var out: Vector3 = (q[0] + q[2]) * 0.5 - base.lerp(tip, (l + 0.5) / levels)
+			var low := color.darkened(0.3 * (1.0 - float(l) / levels)) if surface == "bone" else color
+			var top := color.darkened(0.3 * (1.0 - float(l + 1) / levels)) if surface == "bone" else color
+			_tri(surface, [q[0], q[1], q[2]], [w, w, w], out, [low, low, top])
+			if l < levels - 1:
+				_tri(surface, [q[0], q[2], q[3]], [w, w, w], out, [low, top, top])
 
 
 func _make_body() -> void:
@@ -215,7 +262,7 @@ func _make_head() -> void:
 		[Vector3(0, 5.5, -4.65), 0.24, 0.19, "head"],
 		[Vector3(0, 5.44, -5.15), 0.22, 0.16, "head"],
 		[Vector3(0, 5.4, -5.42), 0.12, 0.09, "head"],
-	], Vector3.RIGHT, 2, BACK, false, 8)
+	], Vector3.RIGHT, 2, BACK, false, 24)
 	# Lower jaw
 	_tube([
 		[Vector3(0, 5.34, -3.6), 0.3, 0.14, "jaw"],
@@ -223,7 +270,7 @@ func _make_head() -> void:
 		[Vector3(0, 5.22, -4.65), 0.19, 0.09, "jaw"],
 		[Vector3(0, 5.21, -5.2), 0.14, 0.07, "jaw"],
 		[Vector3(0, 5.23, -5.35), 0.05, 0.03, "jaw"],
-	], Vector3.RIGHT, 2, BELLY, false, 7)
+	], Vector3.RIGHT, 2, BELLY, false, 20)
 	for side in [1.0, -1.0]:
 		# Eye under a heavy brow
 		_spike(Vector3(0.345 * side, 5.68, -4.1), Vector3(0.43 * side, 5.69, -4.12), Vector3(0, 0.02, 0.13), Vector3(0, 0.065, 0), "head", EMBER, "glow")
@@ -252,7 +299,7 @@ func _horn(side: float, length: int) -> void:
 		p.x *= side
 		var r := lerpf(0.145, 0.015, i / 4.0)
 		nodes.append([p, r, r, "head"])
-	_tube(nodes, Vector3.RIGHT, 2, HORN, false, 6)
+	_tube(nodes, Vector3.RIGHT, 2, HORN, false, 16)
 
 
 func _make_legs(side: float) -> void:
@@ -266,7 +313,7 @@ func _make_legs(side: float) -> void:
 		[Vector3(1.0 * x, 0.38, -1.15), 0.16, 0.17, "hand" + s],
 		[Vector3(1.0 * x, 0.16, -1.4), 0.25, 0.14, "hand" + s],
 		[Vector3(1.0 * x, 0.12, -1.65), 0.2, 0.09, "hand" + s],
-	], Vector3.RIGHT, 2, BACK, false, 7)
+	], Vector3.RIGHT, 2, BACK, false, 20)
 	_tube([
 		[Vector3(0.45 * x, 2.8, 1.5), 0.3, 0.5, "hip"],
 		[Vector3(0.8 * x, 2.35, 1.3), 0.38, 0.62, "thigh" + s],
@@ -276,7 +323,7 @@ func _make_legs(side: float) -> void:
 		[Vector3(1.05 * x, 0.3, 1.45), 0.16, 0.16, "foot" + s],
 		[Vector3(1.05 * x, 0.14, 1.15), 0.26, 0.12, "foot" + s],
 		[Vector3(1.05 * x, 0.11, 0.9), 0.2, 0.09, "foot" + s],
-	], Vector3.RIGHT, 2, BACK, false, 7)
+	], Vector3.RIGHT, 2, BACK, false, 20)
 	for i in 3:
 		var dx := (i - 1) * 0.15
 		_spike(Vector3(1.0 * x + dx, 0.14, -1.6), Vector3(1.0 * x + dx * 1.5, 0.0, -1.98), Vector3(0.06, 0, 0), Vector3(0, 0.075, 0), "hand" + s, HORN)
@@ -300,12 +347,12 @@ func _make_wing(side: float) -> void:
 		[elbow, 0.17, 0.17, "fore" + s],
 		[elbow.lerp(wrist, 0.5), 0.14, 0.14, "fore" + s],
 		[wrist, 0.13, 0.13, "wrist" + s],
-	], Vector3.BACK, 2, BACK, false, 6)
+	], Vector3.BACK, 2, BACK, false, 18)
 	_spike(wrist, wrist + Vector3(0.25 * side, 0.3, -0.75), Vector3(0.09, 0, 0), Vector3(0, 0.09, 0), "wrist" + s, HORN)
 	for f in 4:
 		var tip := _finger_tip(f, side)
 		var b := "finger%d%s" % [f, s]
-		_tube([[wrist, 0.1, 0.1, b], [wrist.lerp(tip, 0.5) + Vector3.UP * 0.12, 0.065, 0.065, b], [tip, 0.015, 0.015, b]], Vector3.UP, 3, BACK, false, 5)
+		_tube([[wrist, 0.1, 0.1, b], [wrist.lerp(tip, 0.5) + Vector3.UP * 0.12, 0.065, 0.065, b], [tip, 0.015, 0.015, b]], Vector3.UP, 3, BACK, false, 12)
 
 	# Membrane between neighbouring fingers, scooped in at the trailing edge.
 	for f in 3:
@@ -314,7 +361,7 @@ func _make_wing(side: float) -> void:
 		var ba := "finger%d%s" % [f, s]
 		var bb := "finger%d%s" % [f + 1, s]
 		var torn := 0.16 if side < 0.0 and f == 1 else 0.0  # old tear in the left wing
-		_sheet(7, 6, func(u: float, v: float) -> Array:
+		_sheet(16, 14, func(u: float, v: float) -> Array:
 			var scoop := 1.0 - (0.2 + torn) * sin(PI * v) * u
 			var p := wrist + a.lerp(b, v) * u * scoop + Vector3.UP * 0.12 * sin(PI * u) - Vector3.UP * 0.22 * sin(PI * v) * u
 			return [p, _mix({ba: 1.0}, {bb: 1.0}, v), u])
@@ -322,7 +369,7 @@ func _make_wing(side: float) -> void:
 	var last := _finger_tip(3, side)
 	var bl := "finger3" + s
 	var body := Vector3(0.55 * side, 2.95, 2.0)
-	_sheet(7, 10, func(u: float, v: float) -> Array:
+	_sheet(16, 24, func(u: float, v: float) -> Array:
 		var top: Vector3
 		var tw: Dictionary
 		if v < 0.5:
@@ -346,9 +393,10 @@ func _sheet(nu: int, nv: int, at: Callable) -> void:
 			var b: Array = at.call(float(i + 1) / nu, float(j) / nv)
 			var c: Array = at.call(float(i + 1) / nu, float(j + 1) / nv)
 			var d: Array = at.call(float(i) / nu, float(j + 1) / nv)
-			var col := WING_IN.lerp(WING_OUT, pow((i + 0.5) / nu, 1.3)).lightened(_rng.randf() * 0.06)
-			_tri("wing", [a[0], b[0], c[0]], [a[1], b[1], c[1]], Vector3.UP, col)
-			_tri("wing", [a[0], c[0], d[0]], [a[1], c[1], d[1]], Vector3.UP, col)
+			var near := WING_IN.lerp(WING_OUT, pow(float(i) / nu, 1.3))
+			var far := WING_IN.lerp(WING_OUT, pow(float(i + 1) / nu, 1.3))
+			_tri("wing", [a[0], b[0], c[0]], [a[1], b[1], c[1]], Vector3.UP, [near, far, far])
+			_tri("wing", [a[0], c[0], d[0]], [a[1], c[1], d[1]], Vector3.UP, [near, far, near])
 
 
 func _commit() -> void:
@@ -356,7 +404,7 @@ func _commit() -> void:
 	for surface in _surfaces:
 		var st := SurfaceTool.new()
 		st.begin(Mesh.PRIMITIVE_TRIANGLES)
-		st.set_smooth_group(-1)
+		st.set_smooth_group(0)
 		for t in _surfaces[surface]:
 			for i in 3:
 				# The engine takes four bones a corner, so keep the strongest four.
@@ -371,15 +419,23 @@ func _commit() -> void:
 					total += ws[k]
 				for k in 4:
 					ws[k] /= total
-				st.set_color(t[2])
+				st.set_color(t[2][i])
+				st.set_uv(t[3][i])
 				st.set_bones(ids)
 				st.set_weights(ws)
 				st.add_vertex(t[0][i])
 		st.generate_normals()
+		st.index()
+		if surface == "skin":
+			var scales := ShaderMaterial.new()
+			scales.shader = Scales
+			st.set_material(scales)
+			st.commit(mesh)
+			continue
 		var mat := StandardMaterial3D.new()
 		mat.vertex_color_use_as_albedo = true
 		mat.vertex_color_is_srgb = true
-		mat.roughness = 0.62
+		mat.roughness = 0.42
 		if surface == "wing":
 			mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 			mat.backlight_enabled = true

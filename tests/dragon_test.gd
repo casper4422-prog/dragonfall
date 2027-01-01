@@ -44,11 +44,11 @@ func _run() -> void:
 	var box := mi.mesh.get_aabb()
 	var tris := 0
 	for i in mi.mesh.get_surface_count():
-		tris += mi.mesh.surface_get_arrays(i)[Mesh.ARRAY_VERTEX].size() / 3
+		tris += mi.mesh.surface_get_array_index_len(i) / 3
 	print("      wingspan %.1f m, length %.1f m, %d triangles" % [box.size.x, box.size.z, tris])
 	check("big enough to ride", box.size.z > 8.0 and box.size.x > 12.0)
 	check("feet rest on the ground", absf(box.position.y) < 0.1)
-	check("under 20,000 triangles", tris < 20000)
+	check("under 60,000 triangles", tris < 60000)
 
 	d.mode = 1
 	await frames(60)
