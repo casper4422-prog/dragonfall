@@ -4,6 +4,8 @@ extends Node3D
 const Island := preload("res://scripts/island.gd")
 const Player := preload("res://scripts/player.gd")
 const Rival := preload("res://scripts/rival.gd")
+const Fx := preload("res://scripts/fx.gd")
+const Sfx := preload("res://scripts/sfx.gd")
 const Hud := preload("res://scripts/hud.gd")
 
 const NAMES := ["Ash", "Bram", "Cinder", "Dagna", "Edrik", "Fenn", "Greta", "Hale",
@@ -39,7 +41,8 @@ func _ready() -> void:
 	add_child(player)
 	hud = Hud.new()
 	add_child(hud)
-	player.damaged.connect(func(_a, _b): hud.show_hurt())
+	hud.player = player
+	player.damaged.connect(func(_a, who): hud.show_hurt(who))
 	player.hit_confirmed.connect(hud.show_hit)
 	player.died.connect(func(_a): _finish(false))
 
@@ -48,6 +51,11 @@ func _ready() -> void:
 			_spawn_rival(i, rng)
 	if DisplayServer.get_name() != "headless":
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+
+func _exit_tree() -> void:
+	Fx.clear()
+	Sfx.clear()
 
 
 func _spawn_rival(i: int, rng: RandomNumberGenerator) -> void:
@@ -105,14 +113,14 @@ func _finish(won: bool) -> void:
 
 func _process(_delta: float) -> void:
 	hud.health.text = "%d HP" % ceili(player.health)
-	hud.ammo.text = "Reloading" if player.reloading else "%d / %d" % [player.ammo, player.MAG]
-	hud.left.text = "%d rivals left" % rivals_left()
+	hud.ammo.text = "Reloading" if player.reloading else "%d / %d" % [player.ammo, player.mag]
+	hud.left.text = "%d %s left" % [rivals_left(), "rival" if rivals_left() == 1 else "rivals"]
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
 		release_cursor()
-	elif event is InputEventMouseButton and event.pressed and player.cursor_free:
+	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT and player.cursor_free:
 		grab_cursor()
 	elif finished and event.is_action_pressed("ui_accept"):
 		get_tree().reload_current_scene()
@@ -130,14 +138,14 @@ func grab_cursor() -> void:
 
 func _setup_input() -> void:
 	var keys := {"forward": KEY_W, "back": KEY_S, "left": KEY_A, "right": KEY_D,
-		"jump": KEY_SPACE, "sprint": KEY_SHIFT, "reload": KEY_R}
+		"jump": KEY_SPACE, "sprint": KEY_SHIFT, "reload": KEY_R, "gun_1": KEY_1, "gun_2": KEY_2}
 	for action in keys:
 		if not InputMap.has_action(action):
 			InputMap.add_action(action)
 			var e := InputEventKey.new()
 			e.physical_keycode = keys[action]
 			InputMap.action_add_event(action, e)
-	var buttons := {"fire": MOUSE_BUTTON_LEFT, "aim": MOUSE_BUTTON_RIGHT}
+	var buttons := {"fire": MOUSE_BUTTON_LEFT, "aim": MOUSE_BUTTON_RIGHT, "gun_next": MOUSE_BUTTON_WHEEL_DOWN}
 	for action in buttons:
 		if not InputMap.has_action(action):
 			InputMap.add_action(action)

@@ -1,8 +1,10 @@
 extends "res://scripts/fighter.gd"
-## First-person player: movement, camera and the starter rifle.
+## First-person player: movement, camera, recoil and two starter guns.
+
+const Gun := preload("res://scripts/gun.gd")
 
 signal ammo_changed(ammo: int, reloading: bool)
-signal hit_confirmed(killed: bool)
+signal hit_confirmed(killed: bool, head: bool)
 
 const WALK := 6.5
 const SPRINT := 10.0
@@ -12,30 +14,38 @@ const ACCEL_AIR := 3.0
 const COYOTE := 0.12
 const MOUSE_SENS := 0.0022
 
-const MAG := 30
-const FIRE_GAP := 0.095
-const DAMAGE := 20.0
-const RELOAD_TIME := 1.5
 const FOV_HIP := 85.0
-const FOV_AIM := 58.0
 
-var ammo := MAG
+var guns: Array[Gun] = []
+var gun: Gun              # the one in your hands
+var ammo: int:
+	get: return _ammo[gun.kind]
+	set(v): _ammo[gun.kind] = v
+var mag: int:
+	get: return gun.spec.mag
 var reloading := false
 var aiming := false
 var controls_enabled := true
 var cursor_free := false  # mouse released with Escape: the game ignores the controls
 
 var camera := Camera3D.new()
-var gun := Node3D.new()
-var muzzle := OmniLight3D.new()
 
 var _pitch := 0.0
-var _recoil := Vector2.ZERO      # x = sideways, y = up, in radians, springs back to zero
-var _kick := 0.0                 # gun pushed back after a shot
+var _ammo := {}
+var _view := Spring.new(95.0, 13.0)    # recoil on the camera (up, sideways, tilt), springs back
+var _shake := Spring.new(420.0, 16.0)  # short rattle from shots and hits taken
+var _zoom := Spring.new(200.0, 20.0)   # field of view punch
+var _bloom := 0.0                      # aim gets worse while you spam
+var _streak := 0                       # shots in a row, for the recoil pattern
+var _since_shot := 9.0
 var _sway := Vector2.ZERO
 var _bob := 0.0
+var _stride := 0.0
+var _fall_speed := 0.0
 var _air_time := 0.0
-var _cooldown := 0.0
+var _cooldown: float:      # each gun keeps its own, so switching cannot skip a wait
+	get: return gun.cooldown
+	set(v): gun.cooldown = v
 var _reload_left := 0.0
 var _wait_for_release := false  # the click that grabs the mouse must not fire
 var _rng := RandomNumberGenerator.new()
@@ -57,43 +67,29 @@ func _ready() -> void:
 	camera.far = 900.0
 	add_child(camera)
 	camera.make_current()
-	_build_gun()
+	for kind in ["pistol", "rifle"]:
+		var g := Gun.new()
+		camera.add_child(g)
+		g.setup(kind)
+		g.put_away()
+		guns.append(g)
+		_ammo[kind] = g.spec.mag
+	gun = guns[0]
+	gun.draw()
+	was_hit.connect(_on_hit)
 
 
-func _build_gun() -> void:
-	camera.add_child(gun)
-	gun.scale = Vector3.ONE * 0.72
-	var parts := [
-		[Vector3(0.07, 0.11, 0.5), Vector3(0, 0, 0), "39424e"],
-		[Vector3(0.045, 0.045, 0.42), Vector3(0, 0.02, -0.42), "20262e"],
-		[Vector3(0.06, 0.2, 0.09), Vector3(0, -0.14, -0.06), "20262e"],
-		[Vector3(0.05, 0.14, 0.07), Vector3(0, -0.11, 0.16), "7a4f33"],
-		[Vector3(0.06, 0.1, 0.24), Vector3(0, -0.02, 0.35), "7a4f33"],
-		[Vector3(0.02, 0.05, 0.02), Vector3(0, 0.08, -0.55), "20262e"],
-		[Vector3(0.074, 0.02, 0.3), Vector3(0, 0.02, -0.05), "6fe3ff"],
-	]
-	for p in parts:
-		var mesh := BoxMesh.new()
-		mesh.size = p[0]
-		var mat := StandardMaterial3D.new()
-		mat.albedo_color = Color(p[2])
-		mat.metallic = 0.3
-		mat.roughness = 0.45
-		if p[2] == "6fe3ff":
-			mat.emission_enabled = true
-			mat.emission = Color(p[2])
-			mat.emission_energy_multiplier = 1.5
-		mesh.material = mat
-		var mi := MeshInstance3D.new()
-		mi.mesh = mesh
-		mi.position = p[1]
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		gun.add_child(mi)
-	muzzle.position = Vector3(0, 0.02, -0.7)
-	muzzle.light_color = Color("ffc46b")
-	muzzle.omni_range = 7.0
-	muzzle.light_energy = 0.0
-	gun.add_child(muzzle)
+## Switches guns. Cancels a reload, like putting the magazine back.
+func equip(slot: int) -> void:
+	if not can_act() or slot < 0 or slot >= guns.size() or guns[slot] == gun:
+		return
+	_drop_weapon_state()
+	gun.put_away()
+	gun = guns[slot]
+	gun.draw()
+	_cooldown = maxf(_cooldown, Gun.DRAW_TIME)
+	_streak = 0
+	ammo_changed.emit(ammo, reloading)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -102,6 +98,13 @@ func _unhandled_input(event: InputEvent) -> void:
 		rotate_y(-event.relative.x * k)
 		_pitch = clampf(_pitch - event.relative.y * k, -1.5, 1.5)
 		_sway += event.relative * 0.00012
+	elif can_control():
+		if event.is_action_pressed("gun_1"):
+			equip(0)
+		elif event.is_action_pressed("gun_2"):
+			equip(1)
+		elif event.is_action_pressed("gun_next"):
+			equip((guns.find(gun) + 1) % guns.size())
 
 
 func can_control() -> bool:
@@ -131,6 +134,16 @@ func _drop_weapon_state() -> void:
 	aiming = false
 	reloading = false
 	_reload_left = 0.0
+	if gun:
+		gun.cancel()
+
+
+## Camera kick and a grunt-free thud when you are shot.
+func _on_hit(_point: Vector3, dir: Vector3, _head: bool) -> void:
+	var side := global_basis.inverse() * dir
+	_view.kick(Vector3(0.25, 0.0, -side.x * 0.9))
+	_shake.kick(Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)) * 0.45)
+	Sfx.here(self, "hit_body", -4.0)
 
 
 func _physics_process(delta: float) -> void:
@@ -141,7 +154,7 @@ func _physics_process(delta: float) -> void:
 	if can_control():
 		var input := Input.get_vector("left", "right", "forward", "back")
 		wish = basis * Vector3(input.x, 0, input.y)
-		var sprinting := Input.is_action_pressed("sprint") and input.y < 0.0 and not aiming
+		var sprinting := Input.is_action_pressed("sprint") and input.y < 0.0 and not aiming and not reloading
 		wish *= SPRINT if sprinting else (WALK * 0.6 if aiming else WALK)
 		if Input.is_action_just_pressed("jump") and _air_time < COYOTE:
 			velocity.y = JUMP
@@ -149,14 +162,24 @@ func _physics_process(delta: float) -> void:
 	var rate := ACCEL_GROUND if is_on_floor() else ACCEL_AIR
 	var flat := Vector3(velocity.x, 0, velocity.z).lerp(wish, 1.0 - exp(-rate * delta))
 	velocity = Vector3(flat.x, velocity.y, flat.z)
+	_fall_speed = -velocity.y
+	var was_up := not is_on_floor()
 	move_and_slide()
+	if was_up and is_on_floor() and _fall_speed > 4.0:
+		_shake.kick(Vector3(-minf(_fall_speed, 20.0) * 0.05, 0, 0))
+		Sfx.here(self, "step", -4.0)
+	_step_sounds(delta)
 	check_fall()
 
 	_cooldown -= delta
+	_since_shot += delta
+	_bloom = move_toward(_bloom, 0.0, delta * 0.055)
+	if _since_shot > gun.spec.gap + 0.28:
+		_streak = 0
 	if reloading:
 		_reload_left -= delta
 		if _reload_left <= 0.0:
-			ammo = MAG
+			ammo = mag
 			reloading = false
 			ammo_changed.emit(ammo, reloading)
 	if not Input.is_action_pressed("fire"):
@@ -169,52 +192,102 @@ func _physics_process(delta: float) -> void:
 			shoot()
 
 
+func _step_sounds(delta: float) -> void:
+	if not is_on_floor():
+		return
+	var speed := Vector2(velocity.x, velocity.z).length()
+	_stride += speed * delta
+	if _stride > (2.9 if speed > WALK + 1.0 else 2.2):
+		_stride = 0.0
+		Sfx.here(self, "step", -14.0 if aiming else -9.0, 0.1)
+
+
 func _process(delta: float) -> void:
-	_recoil = _recoil.lerp(Vector2.ZERO, 1.0 - exp(-9.0 * delta))
-	_kick = lerpf(_kick, 0.0, 1.0 - exp(-16.0 * delta))
+	var kick := _view.step(delta)
+	var rattle := _shake.step(delta)
 	_sway = _sway.lerp(Vector2.ZERO, 1.0 - exp(-10.0 * delta)).limit_length(0.04)
-	muzzle.light_energy = lerpf(muzzle.light_energy, 0.0, 1.0 - exp(-40.0 * delta))
-	camera.rotation = Vector3(clampf(_pitch + _recoil.y, -1.55, 1.55), _recoil.x, 0)
-	camera.fov = lerpf(camera.fov, FOV_AIM if aiming else FOV_HIP, 1.0 - exp(-14.0 * delta))
+	camera.rotation = Vector3(clampf(_pitch + kick.x + rattle.x * 0.1, -1.55, 1.55), kick.y + rattle.y * 0.1, kick.z + rattle.z * 0.1)
+	var zoom := smoothstep(0.0, 1.0, gun.aim_amount)
+	camera.fov = lerpf(FOV_HIP, gun.spec.fov, zoom) + _zoom.step(delta).x * lerpf(1.0, 0.25, zoom)
 	var speed := Vector2(velocity.x, velocity.z).length()
 	if is_on_floor():
 		_bob += speed * delta * 1.5
 	var bob := Vector3(sin(_bob) * 0.012, -absf(cos(_bob)) * 0.014, 0) * clampf(speed / WALK, 0, 1.4)
-	var rest := Vector3(0, -0.105, -0.42) if aiming else Vector3(0.24, -0.23, -0.5)
-	if aiming:
-		bob *= 0.15
-	var target := rest + bob + Vector3(-_sway.x, _sway.y, _kick)
-	gun.position = gun.position.lerp(target, 1.0 - exp(-22.0 * delta))
-	gun.rotation.x = lerpf(gun.rotation.x, -0.9 if reloading else _kick * 1.2, 1.0 - exp(-14.0 * delta))
+	gun.animate(delta, aiming, bob, _sway)
+	gun.visible = not scoped()
+
+
+## Looking through the scope: the gun is hidden and the HUD draws the glass.
+func scoped() -> bool:
+	return gun.spec.scope and gun.aim_amount > 0.92
+
+
+## Current aim error in radians. The crosshair shows this.
+func spread() -> float:
+	var speed := Vector2(velocity.x, velocity.z).length()
+	var base := lerpf(gun.spec.spread_hip, gun.spec.spread_aim, gun.aim_amount)
+	return base + speed * lerpf(0.0014, 0.0006, gun.aim_amount) + _bloom * lerpf(1.0, 0.5, gun.aim_amount) + (0.02 if not is_on_floor() and _air_time > 0.1 else 0.0)
+
+
+## Forgets recoil and bloom. Tests use it to make each shot the same.
+func settle() -> void:
+	_cooldown = 0.0
+	_bloom = 0.0
+	_streak = 0
+	_view.reset()
+	_shake.reset()
+	camera.rotation = Vector3(_pitch, 0, 0)
 
 
 func shoot() -> void:
 	if _cooldown > 0.0 or reloading or not can_act():
 		return
+	_wait_for_release = true  # both starter guns fire once per click
 	if ammo <= 0:
+		gun.dry()
+		_cooldown = 0.25
 		reload()
 		return
 	ammo -= 1
-	_cooldown = FIRE_GAP
-	var speed := Vector2(velocity.x, velocity.z).length()
-	var spread := (0.002 if aiming else 0.014) + speed * 0.0012
+	_cooldown = gun.spec.gap
+	var off := spread()
 	var aim := -camera.global_basis.z
-	aim += camera.global_basis.x * _rng.randfn(0, spread) + camera.global_basis.y * _rng.randfn(0, spread)
+	aim += camera.global_basis.x * _rng.randfn(0, off) + camera.global_basis.y * _rng.randfn(0, off)
 	aim = aim.normalized()
-	var hit := fire_gun(camera.global_position, aim, muzzle.global_position, DAMAGE)
+	var from := gun.muzzle.global_position
+	var hit := fire_gun(camera.global_position, aim, from, gun.spec.damage, gun.spec.head)
 	var end: Vector3 = hit.position if hit else camera.global_position + aim * 200.0
-	spawn_tracer(muzzle.global_position, end, Color("ffe2a0"))
+	if not scoped():
+		spawn_tracer(from, end, Color("ffe2a0"))
 	if hit and hit.collider.has_method("take_damage"):
-		hit_confirmed.emit(not hit.collider.alive)
-	_recoil += Vector2(_rng.randf_range(-0.005, 0.005), 0.012 if aiming else 0.017)
-	_kick = 0.07
-	muzzle.light_energy = 6.0
+		var killed: bool = not hit.collider.alive
+		hit_confirmed.emit(killed, hit.head)
+		Sfx.here(self, "hit_head" if hit.head or killed else "hit_body", -1.0 if killed else -5.0)
+	_recoil()
+	gun.fire(ammo)
 	ammo_changed.emit(ammo, reloading)
 
 
+## The view jumps up and a little sideways. Most of it springs back, the rest is yours to pull down.
+func _recoil() -> void:
+	var k := 1.0 if aiming else 1.25
+	var up: float = gun.spec.climb * k
+	var side: float = gun.spec.side * k * Gun.PATTERN[_streak % Gun.PATTERN.size()]
+	_pitch = clampf(_pitch + up * gun.spec.stays, -1.5, 1.5)
+	rotate_y(-side * gun.spec.stays)
+	# A spring pushed at speed v swings out to about v / 16 with these settings.
+	_view.kick(Vector3(up, -side, -side * 0.8) * 16.0)
+	_shake.kick(Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1.5, 1.5)) * gun.spec.shake)
+	_zoom.kick(Vector3(gun.spec.shake * 55.0, 0, 0))
+	_bloom = minf(_bloom + gun.spec.bloom, 0.05)
+	_streak += 1
+	_since_shot = 0.0
+
+
 func reload() -> void:
-	if reloading or ammo == MAG or not can_act():
+	if reloading or ammo == mag or not can_act():
 		return
 	reloading = true
-	_reload_left = RELOAD_TIME
+	aiming = false
+	_reload_left = gun.reload(ammo == 0)
 	ammo_changed.emit(ammo, reloading)

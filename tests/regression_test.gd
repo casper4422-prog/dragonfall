@@ -52,8 +52,7 @@ func wall(parent: Node, pos: Vector3, size: Vector3) -> StaticBody3D:
 
 
 func shot(p: Node, seed_value := 100) -> void:
-	p._cooldown = 0.0
-	p._recoil = Vector2.ZERO
+	p.settle()
 	p._rng.seed = seed_value
 	p.shoot()
 
@@ -135,7 +134,7 @@ func _match_end() -> void:
 	Input.action_release("fire")
 	check("DF-03 no moving after the match", from.distance_to(p.global_position) < 0.1, "%.2f m" % from.distance_to(p.global_position))
 	shot(p)
-	check("DF-03 no shooting after the match", p.ammo == p.MAG, "%d rounds" % p.ammo)
+	check("DF-03 no shooting after the match", p.ammo == p.mag, "%d rounds" % p.ammo)
 	p.take_damage(1000.0)
 	check("DF-03 a winner cannot die", p.alive)
 	m.queue_free()
@@ -291,18 +290,18 @@ func _cursor() -> void:
 		Input.action_press(a)
 	await frames(40)
 	check("DF-06 Escape stops moving, aiming and shooting",
-		p.ammo == p.MAG and not p.aiming and from.distance_to(p.global_position) < 0.1)
+		p.ammo == p.mag and not p.aiming and from.distance_to(p.global_position) < 0.1)
 	Input.action_release("forward")
 	Input.action_release("aim")
 	m.grab_cursor()  # fire is still held, like the click that grabs the mouse
 	await frames(20)
-	check("DF-06 the click back into the game does not shoot", p.ammo == p.MAG, "%d rounds" % p.ammo)
+	check("DF-06 the click back into the game does not shoot", p.ammo == p.mag, "%d rounds" % p.ammo)
 	Input.action_release("fire")
 	await frames(3)
 	Input.action_press("fire")
 	await frames(20)
 	Input.action_release("fire")
-	check("DF-06 the next click shoots", p.ammo < p.MAG, "%d rounds" % p.ammo)
+	check("DF-06 the next click shoots", p.ammo < p.mag, "%d rounds" % p.ammo)
 	m.queue_free()
 	await frames(3)
 
@@ -315,6 +314,6 @@ func _reload() -> void:
 	p.reload()
 	p.take_damage(1000.0)
 	await frames(110)
-	check("DF-07 a dead player does not finish reloading", p.ammo == p.MAG - 1 and not p.reloading, "%d rounds" % p.ammo)
+	check("DF-07 a dead player does not finish reloading", p.ammo == p.mag - 1 and not p.reloading, "%d rounds" % p.ammo)
 	m.queue_free()
 	await frames(3)
