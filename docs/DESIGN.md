@@ -33,7 +33,10 @@ AI rivals are optional. Solo always works offline. Online for 16 is planned, aft
 
 ## Look
 
-Stylized: bold shapes, strong light, clean color. Not realistic, not gritty.
+Stylized, with big-studio finish. Bold shapes, strong light and clean color on smooth surfaces with real detail: scales, grass, bark, worn metal.
+
+- **No visible polygons.** No flat facets, hard-edged low-poly shapes or bare untextured surfaces.
+- Not photo-real, and not gritty.
 
 ## Build order
 

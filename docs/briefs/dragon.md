@@ -8,7 +8,7 @@ You are on the Dragonfall team, a stylized first-person fantasy shooter set on f
 
 **Character:** a wild survivor of a dying world. Proud, dangerous, worth risking everything to steal. It must look powerful enough to fear and real enough to love once it is yours.
 
-**Look:** stylized, with bold shapes, a strong silhouette and clean color. Four legs, two wings, big enough to ride. It should be recognizable from its outline alone at 200 meters.
+**Look:** stylized, with bold shapes, a strong silhouette and clean color. Smooth, detailed surfaces with real scales. No visible polygons. Four legs, two wings, big enough to ride. It should be recognizable from its outline alone at 200 meters.
 
 **Must be original.** Do not copy a dragon from any film, show, book or game.
 
