@@ -30,9 +30,12 @@ const SPECS := {
 ## Sideways kick of each shot in a row. Fixed, so you can learn it.
 const PATTERN: Array[float] = [0.2, -0.5, 0.6, 0.9, -0.3, -0.9, -0.5, 0.7]
 
+const DRAW_TIME := 0.35
+
 var kind := "pistol"
 var spec: Dictionary
 var aim_amount := 0.0  # 0 = at the hip, 1 = looking down the sights
+var cooldown := 0.0    # until the next shot. Stands still while the gun is put away.
 var muzzle := Node3D.new()
 
 var _model: Node3D
@@ -109,13 +112,12 @@ func _build_flash() -> void:
 func draw() -> void:
 	visible = true
 	_draw = 1.0
-	_move = ""
-	_rest_parts()
+	if _move != "cycle":  # a half-worked bolt carries on where it stopped
+		cancel()
 
 
 func put_away() -> void:
 	visible = false
-	_move = ""
 	aim_amount = 0.0
 
 
@@ -149,7 +151,10 @@ func reload(empty: bool) -> float:
 	return spec.reload_empty if empty else spec.reload
 
 
+## Stops a reload. Working the bolt cannot be skipped.
 func cancel() -> void:
+	if _move == "cycle":
+		return
 	_move = ""
 	_rest_parts()
 
@@ -188,7 +193,7 @@ static func _ramp(t: float, from: float, to: float) -> float:
 func animate(delta: float, aiming: bool, bob: Vector3, sway: Vector2) -> void:
 	var goal := 1.0 if aiming and _move != "reload" else 0.0
 	aim_amount = move_toward(aim_amount, goal, delta / spec.aim_time)
-	_draw = move_toward(_draw, 0.0, delta / 0.35)
+	_draw = move_toward(_draw, 0.0, delta / DRAW_TIME)
 	var a := smoothstep(0.0, 1.0, aim_amount)
 	var pos: Vector3 = spec.hip.lerp(spec.aim, a) + bob * lerpf(1.0, 0.12, a) + Vector3(-sway.x, sway.y, 0) * lerpf(1.0, 0.3, a)
 	var rot := Vector3(sway.y * 1.5, sway.x * 1.5, -sway.x * 2.0) * lerpf(1.0, 0.25, a)

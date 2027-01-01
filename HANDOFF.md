@@ -8,7 +8,9 @@ Newest first. Keep each note short: what changed, what is broken, what you need.
 
 **Where:** all gun numbers are in `SPECS` at the top of `scripts/gun.gd`. Sounds go through `sfx.gd`, effects through `fx.gd`. Bullets now call `take_hit()` on fighters, which knows about heads. Scenery shapes carry a `surface` label.
 
-**Checked:** gun 11/11, smoke 11/11, regression 23/23. Looked at every action in pictures and a video. Not played by a person yet, and not run on a real GPU.
+**Checked:** gun 15/15, smoke 11/11, regression 23/23. Looked at every action in pictures and a video. Not played by a person yet, and not run on a real GPU.
+
+**Fixed after Codex's review:** switching guns could skip the rifle's wait between shots. Each gun now keeps its own wait, and the bolt carries on where it stopped.
 
 **Known:** no hands on the guns yet. Rivals still look like placeholders. Godot can print "resources still in use at exit" when the game quits while a sound is playing. It is harmless.
 

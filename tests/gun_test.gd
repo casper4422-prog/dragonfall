@@ -32,6 +32,50 @@ func aim_at(p: Node, r: Node3D, height: float) -> void:
 	p.settle()
 
 
+func press(action: String) -> void:
+	for down in [true, false]:
+		var e := InputEventAction.new()
+		e.action = action
+		e.pressed = down
+		Input.parse_input_event(e)
+		await frames(2)
+
+
+## Codex's find: rifle, pistol, rifle used to skip the wait between rifle shots.
+## Uses real input only.
+func _switch_cannot_skip_the_bolt() -> void:
+	var m: Node = load("res://scenes/main.tscn").instantiate()
+	m.rivals_enabled = false
+	root.add_child(m)
+	await frames(60)
+	var p = m.player
+	await press("gun_2")
+	await frames(30)
+	await press("fire")
+	var after_first: int = p.ammo
+	await press("gun_1")
+	await press("gun_2")
+	var wait: float = p._cooldown
+	check("the rifle comes back still working its bolt", p.gun._move == "cycle" and wait > 0.9, "%.2f s left" % wait)
+	await frames(25)
+	await press("fire")
+	check("switching guns cannot skip the wait between shots", after_first == 4 and p.ammo == 4, "%d rounds" % p.ammo)
+	await frames(70)
+	await press("fire")
+	check("the rifle fires again once the bolt is closed", p.ammo == 3 , "%d rounds" % p.ammo)
+	await frames(100)
+	await press("gun_1")
+	await frames(30)
+	await press("fire")
+	await press("gun_2")
+	await press("gun_1")
+	await frames(25)
+	await press("fire")
+	check("the pistol is ready again after a switch", p.ammo == p.mag - 2, "%d rounds" % p.ammo)
+	m.queue_free()
+	await frames(5)
+
+
 func _run() -> void:
 	await process_frame
 	var m: Node = load("res://scenes/main.tscn").instantiate()
@@ -110,5 +154,6 @@ func _run() -> void:
 	check("a rifle headshot kills", not r.alive)
 	m.queue_free()
 	await frames(5)
+	await _switch_cannot_skip_the_bolt()
 	print("\n%s" % ("ALL PASSED" if failures == 0 else "%d FAILED" % failures))
 	quit(1 if failures else 0)

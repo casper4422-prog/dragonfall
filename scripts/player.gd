@@ -43,7 +43,9 @@ var _bob := 0.0
 var _stride := 0.0
 var _fall_speed := 0.0
 var _air_time := 0.0
-var _cooldown := 0.0
+var _cooldown: float:      # each gun keeps its own, so switching cannot skip a wait
+	get: return gun.cooldown
+	set(v): gun.cooldown = v
 var _reload_left := 0.0
 var _wait_for_release := false  # the click that grabs the mouse must not fire
 var _rng := RandomNumberGenerator.new()
@@ -85,7 +87,7 @@ func equip(slot: int) -> void:
 	gun.put_away()
 	gun = guns[slot]
 	gun.draw()
-	_cooldown = 0.35
+	_cooldown = maxf(_cooldown, Gun.DRAW_TIME)
 	_streak = 0
 	ammo_changed.emit(ammo, reloading)
 
