@@ -236,6 +236,7 @@ func settle() -> void:
 	_streak = 0
 	_view.reset()
 	_shake.reset()
+	gun.settle()
 	camera.rotation = Vector3(_pitch, 0, 0)
 
 

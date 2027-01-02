@@ -3,9 +3,10 @@ extends "res://scripts/fighter.gd"
 
 const SPEED := 5.5
 const SIGHT := 48.0
+const HOP := 7.0       # jump speed over low obstacles
 const DAMAGE := 7.0
 const BARREL := Vector3(0.3, 1.15, -0.85)  # end of the gun, from the feet
-const PICK_FIGHT := 0.012  # chance per look to start on another rival, so matches last
+const PICK_FIGHT := 0.004  # chance per look to start on another rival, so matches last
 
 const Rival := preload("res://scripts/rival.gd")
 
@@ -17,6 +18,11 @@ var _goal := Vector3.ZERO
 var _think := 0.0
 var _shot := 1.5
 var _strafe := 1.0
+var _detour := 1.0     # which way around a wall
+var _wall := Vector3.ZERO  # which way the last wall faced
+var _wall_time := 0.0      # keep walking around it for this long
+var _closest := INF    # best distance to the goal so far
+var _tries := 0        # looks since it last got closer
 var _body: Node3D
 var _flinch := Spring.new(140.0, 11.0)  # body rocks when shot
 var _stagger := 0.0                    # slowed and off balance for this long
@@ -108,6 +114,7 @@ func _physics_process(delta: float) -> void:
 			_face(wish, delta)
 	_stagger = maxf(_stagger - delta, 0.0)
 	wish = wish.limit_length(1.0) * SPEED * (0.35 if _stagger > 0.0 else 1.0)
+	wish = _around(wish)
 	if island and not _safe(global_position + wish * 0.5):
 		var back := island.global_position - global_position
 		back.y = 0
@@ -116,6 +123,7 @@ func _physics_process(delta: float) -> void:
 	velocity.x = lerpf(velocity.x, wish.x, 1.0 - exp(-8.0 * delta))
 	velocity.z = lerpf(velocity.z, wish.z, 1.0 - exp(-8.0 * delta))
 	move_and_slide()
+	_feel_walls(delta)
 	check_fall()
 
 
@@ -135,6 +143,64 @@ func _process(delta: float) -> void:
 
 func _face(dir: Vector3, delta: float) -> void:
 	rotation.y = lerp_angle(rotation.y, atan2(-dir.x, -dir.z), 1.0 - exp(-9.0 * delta))
+
+
+## Walls and trees: walk around them instead of pushing into them.
+func _around(wish: Vector3) -> Vector3:
+	if wish.length() < 0.5:
+		return wish
+	if _wall_time <= 0.0:
+		var knee := global_position + Vector3.UP * 0.7
+		var hit := _ray(knee, knee + wish.normalized() * 1.7)
+		if not hit or hit.collider.has_method("take_damage") or hit.normal.y > 0.6:
+			return wish
+		_wall = hit.normal
+	var out := Vector3(_wall.x, 0, _wall.z).normalized()
+	if out.dot(wish) > 0.0:
+		return wish  # already heading away from it
+	var along := out.cross(Vector3.UP) * _detour
+	return (along + out * 0.3).normalized() * wish.length()
+
+
+## Remembers what it just bumped into, and hops over low things like logs and small rocks.
+func _feel_walls(delta: float) -> void:
+	_wall_time -= delta
+	if not is_on_wall():
+		return
+	_wall = get_wall_normal()
+	_wall_time = 0.5
+	var chest := global_position + Vector3.UP * 1.1
+	if is_on_floor() and _wall.y < 0.6 and not _ray(chest, chest - Vector3(_wall.x, 0, _wall.z).normalized() * 1.2):
+		velocity.y = HOP
+
+
+## Somewhere on the island with room to stand.
+func _open_spot() -> Vector3:
+	var p := Vector3.ZERO
+	for i in 8:
+		p = island.random_ground_point(rng)
+		if island.room_at(p, true) > 1.0:
+			break
+	return island.to_global(p)
+
+
+## Gives up on a goal it is not getting closer to.
+func _unstick() -> void:
+	if target or global_position.distance_to(_goal) < 3.0:
+		_closest = INF
+		return
+	var d := global_position.distance_to(_goal)
+	if d < _closest - 0.5:
+		_closest = d
+		_tries = 0
+		return
+	_tries += 1
+	if _tries % 5 == 0:
+		_detour *= -1.0
+	elif _tries > 14:
+		_tries = 0
+		_closest = INF
+		_goal = _open_spot()
 
 
 func _safe(p: Vector3) -> bool:
@@ -159,7 +225,10 @@ func _decide() -> void:
 		_strafe *= -1.0
 	var arrived := not target and global_position.distance_to(_goal) < 3.0
 	if island and (arrived or rng.randf() < 0.04):
-		_goal = island.to_global(island.random_ground_point(rng))
+		_goal = _open_spot()
+		_closest = INF
+	elif island:
+		_unstick()
 
 
 func can_see(f: Node3D) -> bool:

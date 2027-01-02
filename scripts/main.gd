@@ -1,6 +1,8 @@
 extends Node3D
 ## Builds the match in code: sky, island, player and rivals. Decides who wins.
 
+const Sky3D := preload("res://scripts/sky.gd")
+const Nature := preload("res://scripts/nature.gd")
 const Island := preload("res://scripts/island.gd")
 const Player := preload("res://scripts/player.gd")
 const Rival := preload("res://scripts/rival.gd")
@@ -28,13 +30,15 @@ var finished := false
 
 func _ready() -> void:
 	_setup_input()
-	_setup_sky()
+	add_child(Sky3D.new())
 	var rng := RandomNumberGenerator.new()
 	rng.seed = match_seed
 	island = Island.new()
 	island.island_seed = match_seed
 	add_child(island)
-	_add_far_islands(rng)
+	var far_rng := RandomNumberGenerator.new()
+	far_rng.seed = match_seed + 500
+	_add_far_islands(far_rng)
 
 	player = Player.new()
 	player.position = Vector3(0, island.height_at(0, 0) + 1.0, 0)
@@ -56,6 +60,7 @@ func _ready() -> void:
 func _exit_tree() -> void:
 	Fx.clear()
 	Sfx.clear()
+	Nature.clear()
 
 
 func _spawn_rival(i: int, rng: RandomNumberGenerator) -> void:
@@ -76,7 +81,7 @@ func _spawn_point(rng: RandomNumberGenerator) -> Vector3:
 	var best_score := -INF
 	for attempt in 60:
 		var p: Vector3 = island.random_ground_point(rng)
-		var room: float = island.room_at(p) - BODY_ROOM
+		var room: float = island.room_at(p, true) - BODY_ROOM
 		var from_player := Vector2(p.x - player.position.x, p.z - player.position.z).length() - PLAYER_GAP
 		var from_rival := INF
 		for other in rivals:
@@ -154,48 +159,15 @@ func _setup_input() -> void:
 			InputMap.action_add_event(action, e)
 
 
-func _setup_sky() -> void:
-	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-32, -50, 0)
-	sun.light_color = Color("ffdcae")
-	sun.light_energy = 0.95
-	sun.shadow_enabled = true
-	sun.directional_shadow_max_distance = 140.0
-	add_child(sun)
-	var sky_mat := ProceduralSkyMaterial.new()
-	sky_mat.sky_top_color = Color("3567b0")
-	sky_mat.sky_horizon_color = Color("f2c49b")
-	sky_mat.ground_horizon_color = Color("f2c49b")
-	sky_mat.ground_bottom_color = Color("7d6aa6")
-	sky_mat.sky_curve = 0.18
-	sky_mat.ground_curve = 0.12
-	var sky := Sky.new()
-	sky.sky_material = sky_mat
-	var env := Environment.new()
-	env.background_mode = Environment.BG_SKY
-	env.sky = sky
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	env.ambient_light_energy = 0.45
-	env.tonemap_mode = Environment.TONE_MAPPER_ACES
-	env.tonemap_exposure = 0.85
-	env.glow_enabled = true
-	env.fog_enabled = true
-	env.fog_light_color = Color("eabf9f")
-	env.fog_density = 0.0009
-	env.fog_sky_affect = 0.0
-	env.ssao_enabled = true
-	var we := WorldEnvironment.new()
-	we.environment = env
-	add_child(we)
-
-
 func _add_far_islands(rng: RandomNumberGenerator) -> void:
+	if DisplayServer.get_name() == "headless":
+		return  # nothing to look at, and they never touch the game
 	for i in 9:
 		var far := Island.new()
 		far.solid = false
 		far.island_seed = match_seed + 20 + i
-		far.radius = rng.randf_range(20.0, 55.0)
+		far.radius = rng.randf_range(35.0, 95.0)
 		var a := TAU * i / 9.0 + rng.randf() * 0.4
-		var d := rng.randf_range(170.0, 380.0)
-		far.position = Vector3(cos(a) * d, rng.randf_range(-45.0, 70.0), sin(a) * d)
+		var d := rng.randf_range(300.0, 720.0)
+		far.position = Vector3(cos(a) * d, rng.randf_range(-45.0, 90.0), sin(a) * d)
 		add_child(far)
