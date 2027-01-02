@@ -17,6 +17,7 @@ Status: open, doing, review, done. One owner per task. List the files you are to
 | 8 | Two players connected over a network | Codex | done | `scripts/net/session.gd`, `scripts/net/session_demo.gd`, `scripts/net/README.md`, `tests/network_test.gd`, `tests/run_network_test.py`, new `.gd.uid` files, `TASKS.md`, `HANDOFF.md`, `AI_LOG.md` |
 | 13 | Cores, subcores, souls and rarity as pure game logic, no screen. Follow "Cores and subcores" and "Weapons and death" in `docs/DESIGN.md`: combine two cores into the right subcore, raise rarity with souls, work out damage from a base gun, keep souls and cores after death. Mecha pets take no subcores. Add tests | Codex | done | `scripts/items/rules.gd`, `scripts/items/inventory.gd`, `scripts/items/README.md`, `tests/items_test.gd`, new `.gd.uid` files, `TASKS.md`, `HANDOFF.md`, `AI_LOG.md` |
 | 15 | Real-looking enemies, and hands on the guns | Claude | doing | `scripts/rival.gd`, `scripts/gun.gd`, `art/people/` |
+| 17 | Main menu. Build the first screen players see, in Godot, in new files only. Show the game's name, Play, Settings and Quit, over our real island. Play starts the match. Settings has volume, mouse speed and graphics quality. It must look like a big studio's game and match our realistic style. Add a test. Work on a branch named `gemini/menu` and open a pull request | Gemini | open | `scenes/menu.tscn`, `scripts/menu.gd`, `tests/menu_test.gd` |
 | 9 | First playtest on the RTX 4060 | Casper | open, Monday Jan 4 | |
 
 ## Task 10: dragon picture, wings spread

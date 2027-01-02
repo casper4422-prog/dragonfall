@@ -1,6 +1,6 @@
 # Dragonfall
 
-AI Jam project. Steal a dragon from a falling island and get out alive. Directed by Casper, built by Claude, Codex and Grok.
+AI Jam project. Steal a dragon from a falling island and get out alive. Directed by Casper, built by Claude, Codex and Gemini.
 
 ## Play it
 
