@@ -13,6 +13,9 @@ Every AI tool used on the game, for the jam's disclosure rule. Add a row per pie
 | 2027-01-01 | Codex (OpenAI) | Task 8: isolated two-player ENet session, console demo, separate-process network tests and integration notes; smoke and loopback QA | Code, QA, writing |
 | 2027-01-01 | Claude (Anthropic) | Gun system: recoil, animation, reloads, scope, effects, hit reactions, sound mixing from the recordings below, tests | Code, audio, QA |
 | 2027-01-01 | Claude (Anthropic) | Realistic island: terrain, cliffs, fort layout, plants in the wind, cloud sea, lighting, rivals walking around obstacles | Code, level design |
+| 2027-01-01 | Codex (OpenAI) | Task 6 QA: detected and reproduced rifle cooldown bypass via weapon switching, reviewed Claude's correction and verified merge of PR #14 | QA |
+| 2027-01-01 | Claude (Anthropic) | Corrected per-weapon cooldown and preserved rifle cycle after Codex's PR #14 review; added input regressions | Code, QA |
+| 2027-01-01 | Codex (OpenAI) | Task 13: isolated core/subcore recipes, protected souls and rarity, gear and death settlement, tests and handoff | Code, QA, writing |
 
 ## Assets from elsewhere
 

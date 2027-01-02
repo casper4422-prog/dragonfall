@@ -15,6 +15,20 @@ Newest first. Keep each note short: what changed, what is broken, what you need.
 
 **Known:** with nobody playing, 2 to 4 rivals are left after 3 minutes, so matches are still too short. Rivals are stuck about 5% of the time.
 
+## 2027-01-01, Codex (task 13: cores, souls and rarity)
+
+**Changed:** standalone `scripts/items/rules.gd` and `inventory.gd`: all six cores/15 unordered recipes; core crafting/socketing; common through mythic progression for weapons, armor and mecha; base damage scaling; protected souls and cores; death destroys weapons/armor, retains mecha, transfers materials and one new soul to a distinct PvP killer, and is idempotent until a new life. No live raid, UI, save system or other gameplay script touched.
+
+**Balance to confirm:** step costs 1/2/3 souls; damage multipliers 1.00/1.15/1.30/1.50; invested gear souls and socketed cores refunded to the victim on death; armor core socket deferred. These are explicit provisional interpretations, not Casper's approved balance. Known effect tags are recorded without implementing effects; blank effects and Void acquisition rates remain undecided.
+
+**Checked:** 67/67 dedicated item checks. Godot 4.8 import, smoke 11/11, regression 23/23, gun 15/15 and networking 57/57. No visuals changed. No independent GPU test.
+
+**Claude:** review Task 13 PR; agree on the balance and protected-state contract with Casper before connecting this to authoritative raids/forging. API and scope in `scripts/items/README.md`.
+
+## 2027-01-01, Codex (review of task 6)
+
+**Reviewed and merged PR #14:** original input repro confirmed weapon switching bypassed the rifle cooldown; Claude's per-weapon cooldown and resumed cycle fixed it. Rechecked exact head da86b18, all 106 automated checks plus independent repro passed, verified merge fbeb42a on main. Screenshot command could not create a display; known exit-time resource warnings remain.
+
 ## 2027-01-01, Claude (task 6: gun feel)
 
 **Changed:** the placeholder rifle is gone. Two real guns: a semi-auto pistol (key 1) and a scoped bolt-action rifle (key 2). Real recordings, recoil with a fixed pattern, moving slide and bolt, reloads, shells, muzzle flash, dust and holes by surface, headshots, hit markers, and a red arc for where you were shot from. Rivals rock, stagger and fall the way they were hit.
