@@ -54,6 +54,7 @@ func wall(parent: Node, pos: Vector3, size: Vector3) -> StaticBody3D:
 
 func shot(p: Node, seed_value := 100) -> void:
 	p.settle()
+	p.gun.animate(0.0, p.aiming, Vector3.ZERO, Vector2.ZERO)  # barrel back at rest
 	p._rng.seed = seed_value
 	p.shoot()
 
@@ -67,6 +68,7 @@ func _run() -> void:
 	await _win_while_falling()
 	await _defeat_stops_rivals()
 	await _ruins()
+	await _branch()
 	await _spawns()
 	await _cursor()
 	await _reload()
@@ -83,13 +85,13 @@ func _cover() -> void:
 	shot(p)
 	check("DF-01 a clear shot hits", r.health < 100.0, "%d HP" % r.health)
 	r.health = 100.0
-	var b := wall(w, Vector3(0.22, 1.4, -1.35), Vector3(0.2, 2, 0.2))
+	var b := wall(w, Vector3(0.16, 1.4, -1.35), Vector3(0.2, 2, 0.2))
 	await frames(5)
 	shot(p)
 	check("DF-01 cover in front of the gun stops the bullet", r.health == 100.0, "%d HP" % r.health)
 	# Wall so close that the barrel pokes through it.
 	r.health = 100.0
-	b.global_position = Vector3(0.22, 1.4, -0.7)
+	b.global_position = Vector3(0.16, 1.4, -0.7)
 	await frames(5)
 	shot(p)
 	check("DF-01 a barrel stuck through a wall cannot shoot past it", r.health == 100.0, "%d HP" % r.health)
@@ -223,7 +225,7 @@ func _ruins() -> void:
 		var box := AABB(faces[0], Vector3.ZERO)
 		for v in faces:
 			box = box.expand(v)
-		for i in 14:
+		for i in (80 if p.part.contains("tree_near") or p.part.contains("small_near") else 14):
 			var to := box.position + box.size * Vector3(rng.randf(), rng.randf_range(0.3, 0.95), rng.randf())
 			var turn := rng.randf() * TAU
 			var from := to + Vector3(cos(turn), 0.1, sin(turn)) * (box.size.length() + 1.0)
@@ -244,6 +246,31 @@ func _ruins() -> void:
 				if mine and absf(first - nearest) > 0.03:
 					wrong += 1  # an invisible wall
 	check("DF-04 props are solid exactly where you see them", wrong == 0 and seen_parts.size() > 15, "%d of %d rays wrong, %d kinds" % [wrong, total, seen_parts.size()])
+	m.queue_free()
+	await frames(3)
+
+
+## Codex's find: up close you see the detailed tree, but bullets tested the simple one,
+## so a shot went through a branch. This is that exact shot.
+func _branch() -> void:
+	var m := await load_match(false)
+	await frames(30)
+	var p = m.player
+	m._spawn_rival(0, RandomNumberGenerator.new())
+	var r = m.rivals[0]
+	p.set_physics_process(false)
+	r.set_physics_process(false)
+	p.velocity = Vector3.ZERO
+	r.global_position = Vector3(68.1384, -0.340747 - 1.62, -3.675668)
+	p.global_position = Vector3(60.58702, 0.285552 - 1.62, -1.03433)
+	var to: Vector3 = (r.global_position + Vector3.UP * 1.62 - p.camera.global_position).normalized()
+	p.rotation.y = atan2(-to.x, -to.z)
+	p._pitch = asin(to.y)
+	p.aiming = true
+	p.gun.aim_amount = 1.0
+	await frames(3)
+	shot(p)
+	check("DF-04 a branch you can see stops the bullet", p.ammo == p.mag - 1 and r.health == 100.0, "%d HP" % r.health)
 	m.queue_free()
 	await frames(3)
 

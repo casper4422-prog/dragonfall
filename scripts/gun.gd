@@ -151,6 +151,12 @@ func reload(empty: bool) -> float:
 	return spec.reload_empty if empty else spec.reload
 
 
+## Stops any leftover wobble. Tests use it to make each shot the same.
+func settle() -> void:
+	_push.reset()
+	_turn.reset()
+
+
 ## Stops a reload. Working the bolt cannot be skipped.
 func cancel() -> void:
 	if _move == "cycle":

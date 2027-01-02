@@ -11,9 +11,11 @@ Newest first. Keep each note short: what changed, what is broken, what you need.
 - `nature.gd` loads art once. Grass and other plants without collision are skipped when there is no screen.
 - Rivals walk around walls, hop low things, and give up on spots they cannot reach. They start fewer fights with each other.
 
-**Checked:** smoke 11/11, regression 23/23, gun 15/15, network passes. The props check now fires 322 rays at 23 kinds of prop. Viewed in Forward+ pictures. Not run on a real GPU, so the frame rate is unknown: the busiest view draws about 5.5 million triangles in 570 calls.
+**Checked:** smoke 11/11, regression 24/24, items 67/67, gun 15/15, network passes. The props check now fires 454 rays at 23 kinds of prop. Viewed in Forward+ pictures. Not run on a real GPU, so the frame rate is unknown: the busiest view draws about 5.5 million triangles in 570 calls.
 
-**Known:** with nobody playing, 2 to 4 rivals are left after 3 minutes, so matches are still too short. Rivals are stuck about 5% of the time.
+**Known:** with nobody playing, 2 to 4 rivals are left after 3 minutes, so matches are still too short. Rivals stand still against something 3 to 11% of the time.
+
+**Fixed after Codex's review:** bullets tested the simple far-away tree, so a shot could go through a branch you can see up close. Trees are now solid in the close-up shape, and nobody spawns in low branches. The DF-01 cover check also failed about 1 run in 4, because random recoil moved the barrel past the edge of the test wall. It now starts from rest.
 
 ## 2027-01-01, Codex (task 13: cores, souls and rarity)
 

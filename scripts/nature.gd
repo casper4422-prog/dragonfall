@@ -64,6 +64,18 @@ static func hard_faces(from: Mesh, scale: Vector3) -> PackedVector3Array:
 	return faces
 
 
+## How far a tree's low branches reach from its trunk.
+static func low_reach(path: String, part: String, scale: float) -> float:
+	var key := "reach %s %s %.3f" % [path, part, scale]
+	if not _cache.has(key):
+		var far := 0.0
+		for v in hard_faces(meshes(path)[part], Vector3.ONE * scale):
+			if v.y < 5.0:  # uphill of the tree, your head is level with higher branches
+				far = maxf(far, Vector2(v.x, v.z).length())
+		_cache[key] = far
+	return _cache[key]
+
+
 ## A solid shape for a mesh. Same mesh and scale give the same shape, so copies are cheap.
 static func shape(path: String, part: String, scale: float) -> ConcavePolygonShape3D:
 	var key := "shape %s %s %.3f" % [path, part, scale]

@@ -179,7 +179,7 @@ func _open_spot() -> Vector3:
 	var p := Vector3.ZERO
 	for i in 8:
 		p = island.random_ground_point(rng)
-		if island.room_at(p) > 1.0:
+		if island.room_at(p, true) > 1.0:
 			break
 	return island.to_global(p)
 

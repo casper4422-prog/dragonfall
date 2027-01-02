@@ -81,7 +81,7 @@ func _spawn_point(rng: RandomNumberGenerator) -> Vector3:
 	var best_score := -INF
 	for attempt in 60:
 		var p: Vector3 = island.random_ground_point(rng)
-		var room: float = island.room_at(p) - BODY_ROOM
+		var room: float = island.room_at(p, true) - BODY_ROOM
 		var from_player := Vector2(p.x - player.position.x, p.z - player.position.z).length() - PLAYER_GAP
 		var from_rival := INF
 		for other in rivals:

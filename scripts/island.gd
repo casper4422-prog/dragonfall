@@ -35,6 +35,7 @@ var solid := true  # false = scenery in the distance, no collision
 var props: Array[Dictionary] = []  # every solid thing on the island: path, part, at, size, shape
 
 var _circles: Array[Vector3] = []  # x, z, radius: trees and rocks
+var _branches: Array[Vector3] = [] # the same for low branches, which only matter when standing up in them
 var _boxes: Array = []             # [inverse transform, AABB]: fort walls
 var _noise := FastNoiseLite.new()
 var _fine := FastNoiseLite.new()
@@ -92,10 +93,10 @@ func random_ground_point(rng: RandomNumberGenerator, max_part := 0.8) -> Vector3
 	return Vector3(x, height_at(x, z), z)
 
 
-## Distance from a local point to the nearest tree, rock or wall.
-func room_at(p: Vector3) -> float:
+## Distance from a local point to the nearest tree, rock or wall. `branches` counts low branches too.
+func room_at(p: Vector3, branches := false) -> float:
 	var room := INF
-	for o in _circles:
+	for o in _circles + _branches if branches else _circles:
 		room = minf(room, Vector2(p.x - o.x, p.z - o.y).length() - o.z)
 	for b in _boxes:
 		var q: Vector3 = b[0] * Vector3(p.x, 0, p.z)
@@ -254,8 +255,10 @@ func _add_trees(count: int) -> void:
 
 func _tree(kind: String, xf: Transform3D, size: float) -> void:
 	var path := "nature/%s_02/%s_" % [kind, kind]
-	_put(path + "far", kind + "_far", xf, size, "wood")
+	# The close-up version is the solid one, so every branch you can see stops a bullet.
+	_put(path + "near", kind + "_near", xf, size, "wood")
 	_circles.append(Vector3(xf.origin.x, xf.origin.z, (0.45 if kind == "tree_small" else 1.6) * size))
+	_branches.append(Vector3(xf.origin.x, xf.origin.z, Nature.low_reach(path + "near", kind + "_near", size)))
 	if _drawn:
 		var big := Transform3D(xf.basis.scaled(Vector3.ONE * size), xf.origin)
 		_show(Nature.mesh(path + "near"), big, 0.0, 30.0)
