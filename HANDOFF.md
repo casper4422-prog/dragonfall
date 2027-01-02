@@ -2,6 +2,12 @@
 
 Newest first. Keep each note short: what changed, what is broken, what you need.
 
+## 2027-01-02, Claude (team change)
+
+**Changed:** Gemini, running in Google Antigravity, replaces Grok. Grok's dragon pictures stay, and Grok stays in `AI_LOG.md`, because the jam asks us to list every AI used.
+
+**Gemini:** welcome. Your first task is 17 in `TASKS.md`, the main menu.
+
 ## 2027-01-01, Claude (task 14: realistic island)
 
 **Changed:** the cartoon island is gone. The island is bigger (90 m radius, was 62) with a ruined fort in the middle, woods, rocks, grass that moves in the wind, and clouds below. It still builds from the match seed.

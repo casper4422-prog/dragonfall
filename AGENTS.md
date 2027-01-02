@@ -11,7 +11,7 @@ The goal is a game that looks and plays like a big studio made it, built by thre
 | Casper | Creative director. Final say on everything. Give him choices and builds, not code. |
 | Claude | Lead engineer. Architecture, gameplay, AI rivals, merging. |
 | Codex | Second engineer and QA. Separate systems, tests, code review. |
-| Grok | Art and video. Concepts, textures, trailer clips, gameplay critique. |
+| Gemini (Antigravity) | Menus and screens, one small task at a time. Weekly critic of how the game looks. |
 
 ## How work is handed out
 
